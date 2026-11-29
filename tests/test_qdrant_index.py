@@ -20,3 +20,28 @@ def test_qdrant_adapter_round_trip_against_local_service():
     finally:
         index.delete(memory_id)
         index.client.delete_collection(collection)
+
+
+class _PagedClient:
+    """Scroll stub: hands out points two at a time like a real paged scroll."""
+
+    def __init__(self, ids):
+        self.ids = ids
+        self.calls = []
+
+    def scroll(self, collection_name, scroll_filter, limit, offset, with_payload, with_vectors):
+        self.calls.append({"with_payload": with_payload, "with_vectors": with_vectors})
+        start = offset or 0
+        page = [type("Record", (), {"id": point_id, "vector": None, "payload": None}) for point_id in self.ids[start : start + 2]]
+        next_offset = start + 2 if start + 2 < len(self.ids) else None
+        return page, next_offset
+
+
+def test_ids_reads_every_page_without_vectors_or_payload():
+    index = QdrantVectorIndex.__new__(QdrantVectorIndex)
+    index.client = _PagedClient(["a", "b", "c", "d", "e"])
+    index.collection = "c"
+
+    assert index.ids() == {"a", "b", "c", "d", "e"}
+    assert len(index.client.calls) == 3
+    assert all(call == {"with_payload": False, "with_vectors": False} for call in index.client.calls)

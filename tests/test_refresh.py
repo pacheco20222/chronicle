@@ -54,7 +54,7 @@ def test_refresh_all_reindexes_every_project_and_reports_done(service):
 
     assert server.memory_refresh_status() == {
         "status": "done",
-        "label": "Re-embedding memories",
+        "label": "Embedding new memories",
         "done": 2,
         "total": 2,
         "error": None,

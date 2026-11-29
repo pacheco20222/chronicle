@@ -34,3 +34,6 @@ class FakeVectorIndex:
             for id, point in self.points.items()
             if project is None or point["metadata"].get("project") == project
         ]
+
+    def ids(self, project=None):
+        return {point["id"] for point in self.all(project)}

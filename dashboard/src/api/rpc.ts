@@ -17,10 +17,12 @@ async function postRpc(method: string, params: Record<string, unknown>, id: numb
     },
     body: JSON.stringify({ jsonrpc: "2.0", ...(id === null ? {} : { id }), method, params }),
     });
-  } catch {
-    // fetch only rejects when nothing answered: the server stopped or is wedged
+  } catch (reason) {
+    // fetch rejects when nothing answered (server stopped or wedged) but also on
+    // CORS/mixed-content blocks, so keep the browser's reason visible.
     initialized = false;
-    throw new Error("Can't reach the Chronicle server. Is it running? Start it with `chronicle dashboard start`, then retry.");
+    const detail = reason instanceof Error ? ` (${reason.message})` : "";
+    throw new Error(`Can't reach the Chronicle server${detail}. Is it running? Start it with \`chronicle dashboard start\`, then retry.`, { cause: reason });
   }
   if (!response.ok) throw new Error(`MCP HTTP ${response.status}`);
   return response.json() as Promise<RpcResponse>;

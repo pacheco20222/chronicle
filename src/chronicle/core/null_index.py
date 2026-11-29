@@ -26,3 +26,6 @@ class NullVectorIndex:
 
     def all(self, project: str | None = None) -> list[dict]:
         return []
+
+    def ids(self, project: str | None = None) -> set[str]:
+        return set()

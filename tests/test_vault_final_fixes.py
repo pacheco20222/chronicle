@@ -1,5 +1,5 @@
-import sys
 """Regression coverage for Obsidian naming and final review fixes."""
+import sys
 import re
 from urllib.parse import unquote
 

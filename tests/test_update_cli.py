@@ -128,7 +128,7 @@ def test_update_refreshes_the_similarity_index_when_semantic_is_on(repos, side_e
 
     update_cli.update(clone)
 
-    assert ran == [["-m", "chronicle", "reindex"]]
+    assert ran == [["-m", "chronicle", "reindex", "--full"]]
 
 
 def test_failed_refresh_only_warns(repos, side_effects, monkeypatch, capsys):

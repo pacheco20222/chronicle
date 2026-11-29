@@ -65,14 +65,29 @@ class QdrantVectorIndex:
         )
 
     def all(self, project: str | None = None) -> list[dict]:
+        return [
+            {"id": record.id, "vector": record.vector, **(record.payload or {})}
+            for record in self._scroll(project, with_payload=True, with_vectors=True)
+        ]
+
+    def ids(self, project: str | None = None) -> set[str]:
+        return {str(record.id) for record in self._scroll(project, with_payload=False, with_vectors=False)}
+
+    def _scroll(self, project: str | None, with_payload: bool, with_vectors: bool) -> list:
+        """Every point, page by page: one scroll call stops at its limit."""
         conditions = []
         if project is not None:
             conditions.append(models.FieldCondition(key="project", match=models.MatchValue(value=project)))
-        records, _ = self.client.scroll(
-            collection_name=self.collection,
-            scroll_filter=models.Filter(must=conditions) if conditions else None,
-            limit=10000,
-            with_payload=True,
-            with_vectors=True,
-        )
-        return [{"id": record.id, "vector": record.vector, **(record.payload or {})} for record in records]
+        records, offset = [], None
+        while True:
+            page, offset = self.client.scroll(
+                collection_name=self.collection,
+                scroll_filter=models.Filter(must=conditions) if conditions else None,
+                limit=1000,
+                offset=offset,
+                with_payload=with_payload,
+                with_vectors=with_vectors,
+            )
+            records.extend(page)
+            if offset is None:
+                return records

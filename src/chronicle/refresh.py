@@ -63,7 +63,7 @@ def _spawn(work) -> None:
 
 
 def start(service) -> dict:
-    """Re-embed every project's memories (needs semantic search)."""
+    """Embed every project's memories missing from the similarity index (needs semantic search)."""
     if not config.semantic_enabled():
         raise RuntimeError("semantic search is off, so there is no similarity index to refresh")
 
@@ -74,7 +74,7 @@ def start(service) -> dict:
             service,
             embeddings.embed_text,
             say=lambda message: None,
-            progress=_progress("Re-embedding memories"),
+            progress=_progress("Embedding new memories"),
         )
 
     return _launch(work)

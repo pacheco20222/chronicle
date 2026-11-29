@@ -4,10 +4,11 @@
 
 ### Fixed
 - Re-indexing and the dashboard no longer crawl on Windows. `chronicle reindex`
-  (and Update all, `chronicle update`, dashboard start) now embeds only
-  memories missing from the similarity index, caps embedded text at 2000
-  characters and uses at most 8 ONNX threads; `chronicle reindex --full`
-  re-embeds everything. Previously every run re-embedded all memories, using
+  (and Update all, dashboard start) now embeds only memories missing from the
+  similarity index, caps embedded text at 2000 characters and uses at most 8
+  ONNX threads; `chronicle reindex --full` re-embeds everything, as do
+  `chronicle semantic enable` (edits made while it was off left stale vectors)
+  and `chronicle update` (the model may have changed). Previously every run re-embedded all memories, using
   gigabytes of RAM.
 - The dashboard snapshot no longer takes minutes: similarity edges are computed
   with numpy (when installed with the semantic extra) and once, not once per
