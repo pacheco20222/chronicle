@@ -2,6 +2,26 @@
 
 ## Unreleased
 
+### Fixed
+- Re-indexing and the dashboard no longer crawl on Windows. `chronicle reindex`
+  (and Update all, `chronicle update`, dashboard start) now embeds only
+  memories missing from the similarity index, caps embedded text at 2000
+  characters and uses at most 8 ONNX threads; `chronicle reindex --full`
+  re-embeds everything. Previously every run re-embedded all memories, using
+  gigabytes of RAM.
+- The dashboard snapshot no longer takes minutes: similarity edges are computed
+  with numpy (when installed with the semantic extra) and once, not once per
+  project, and Docker/process readouts are cached for 30 seconds
+  (**Refresh sample** bypasses the cache). This was the cause of the browser's
+  "NetworkError when attempting to fetch resource"; a stopped server now shows
+  a clear "Can't reach the Chronicle server" message instead.
+- Dashboard header: **Add project** and **Update all** stay in the top-right
+  instead of drifting to the middle while a job runs.
+- A git repo at the filesystem root is no longer auto-registered on Windows.
+- `chronicle vault add` / `remove` default to the current folder's project.
+- Windows test suite: symlink-, umask-, `tzset`- and filename-dependent tests
+  skip where the platform cannot run them.
+
 ### Added
 - Opt-in Obsidian vault mirror with linked project pages, chronological logs,
   one page per memory, and a file catalog of registered project folders.

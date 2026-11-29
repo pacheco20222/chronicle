@@ -35,8 +35,9 @@ def resolve(cwd: Path) -> Resolution:
         return Resolution(registered, False)
 
     root = registry.main_worktree(cwd)
-    if root is not None and root.resolve() not in (
-        Path.home().resolve(), Path(root.anchor),
+    resolved_root = root.resolve() if root is not None else None
+    if resolved_root is not None and resolved_root not in (
+        Path.home().resolve(), Path(resolved_root.anchor),
     ):
         paths = registry.list_projects().get(root.name, [])
         other_paths = [path for path in paths if Path(path).resolve() != root.resolve()]

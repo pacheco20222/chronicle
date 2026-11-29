@@ -8,3 +8,7 @@ backups/
 mnemo-graph-*.html
 graphify-out/
 src/chronicle/dashboard_dist/
+
+# codebase-memory MCP index
+.codebase-memory/
+*.db.zst

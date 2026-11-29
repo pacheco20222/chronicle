@@ -184,7 +184,7 @@ def test_main_writes_html_file_and_opens_browser(tmp_path, monkeypatch, service)
     graph_cli.main(["--project", "chronicle-test", "--out", str(out_path)])
 
     assert out_path.exists()
-    content = out_path.read_text()
+    content = out_path.read_text(encoding="utf-8")
     assert "graph cli test alpha" in content
     assert len(opened) == 1
 
@@ -258,3 +258,21 @@ def test_build_graph_data_marks_core_and_latest_checkpoint_per_project():
     ]
     roles = {n["id"]: n["role"] for n in graph_cli._build_graph_data(records, k=1)["nodes"]}
     assert roles == {"c1": "", "c2": "latest", "doc": "core", "old-doc": "core", "q1": "latest"}
+
+
+def test_numpy_neighbors_match_the_plain_python_ones():
+    import random
+
+    from chronicle.core import graph
+
+    rng = random.Random(7)
+    records = [
+        {"id": str(i), "project": "ab"[i % 2], "vector": [rng.random() for _ in range(8)]}
+        for i in range(30)
+    ]
+    records.append({"id": "none", "project": "a", "vector": None})
+    for cross_project in (False, True):
+        fast = graph._nearest_neighbors(records, 3, cross_project, 0.5)
+        plain = graph._nearest_neighbors_plain(records, 3, cross_project, 0.5)
+        assert fast.keys() == plain.keys()
+        assert all(abs(fast[key] - plain[key]) < 1e-5 for key in fast)

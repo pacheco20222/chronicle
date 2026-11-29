@@ -1,3 +1,4 @@
+import sys
 import os
 from pathlib import Path
 
@@ -50,6 +51,7 @@ def test_marker_does_not_decode_body_past_eight_kib(tmp_path):
     assert writer.is_generated(page) is True
 
 
+@pytest.mark.skipif(sys.platform == 'win32', reason='Windows has no umask file modes')
 @pytest.mark.parametrize('mask, expected', [(0o022, 0o644), (0o077, 0o600), (0o002, 0o644)])
 def test_written_page_permissions_respect_umask(tmp_path, mask, expected):
     previous = os.umask(mask)

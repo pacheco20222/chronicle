@@ -21,11 +21,27 @@ def wait_until_finished():
 def test_reindex_reports_progress(service):
     for text in ("one", "two", "three"):
         service.add_memory([0.0], text, "p", "note")
+    service.vector_index.points.clear()
     seen = []
 
     semantic_cli.reindex(service, lambda t: [0.0], say=lambda m: None, progress=lambda d, t: seen.append((d, t)))
 
     assert seen == [(0, 3), (1, 3), (2, 3), (3, 3)]
+
+
+def test_reindex_skips_memories_already_indexed_unless_full(service):
+    service.add_memory([0.0], "kept", "p", "note")
+    missing = service.add_memory([0.0], "missing", "p", "note")
+    service.vector_index.points.pop(missing)
+    embedded = []
+
+    def embed(text):
+        embedded.append(text)
+        return [0.0]
+
+    assert semantic_cli.reindex(service, embed, say=lambda m: None) == 1
+    assert embedded == ["missing"]
+    assert semantic_cli.reindex(service, embed, say=lambda m: None, full=True) == 2
 
 
 def test_refresh_all_reindexes_every_project_and_reports_done(service):
@@ -48,6 +64,7 @@ def test_refresh_all_reindexes_every_project_and_reports_done(service):
 
 def test_refresh_reports_a_failure_instead_of_crashing(service, monkeypatch):
     service.add_memory([0.0], "a", "p1", "note")
+    service.vector_index.points.clear()
 
     def boom(text):
         raise ConnectionError("qdrant down")

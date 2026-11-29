@@ -6,7 +6,9 @@ let initialized = false;
 type RpcResponse = { result?: any; error?: { message?: string } };
 
 async function postRpc(method: string, params: Record<string, unknown>, id: number | null): Promise<RpcResponse> {
-  const response = await fetch(endpoint, {
+  let response: Response;
+  try {
+    response = await fetch(endpoint, {
     method: "POST",
     headers: {
       "content-type": "application/json",
@@ -14,7 +16,12 @@ async function postRpc(method: string, params: Record<string, unknown>, id: numb
       "mcp-protocol-version": protocolVersion,
     },
     body: JSON.stringify({ jsonrpc: "2.0", ...(id === null ? {} : { id }), method, params }),
-  });
+    });
+  } catch {
+    // fetch only rejects when nothing answered: the server stopped or is wedged
+    initialized = false;
+    throw new Error("Can't reach the Chronicle server. Is it running? Start it with `chronicle dashboard start`, then retry.");
+  }
   if (!response.ok) throw new Error(`MCP HTTP ${response.status}`);
   return response.json() as Promise<RpcResponse>;
 }

@@ -11,6 +11,26 @@ from fake_vector import FakeVectorIndex
 
 
 @pytest.fixture(autouse=True)
+def skip_symlink_tests_without_privilege(monkeypatch):
+    """Creating symlinks on Windows needs Developer Mode or admin; skip those tests there."""
+    import os
+
+    def guard(real):
+        def wrapper(*args, **kwargs):
+            try:
+                return real(*args, **kwargs)
+            except OSError as error:
+                if getattr(error, "winerror", None) == 1314:
+                    pytest.skip("symlinks need Developer Mode or admin on Windows")
+                raise
+
+        return wrapper
+
+    monkeypatch.setattr(os, "symlink", guard(os.symlink))
+    monkeypatch.setattr(Path, "symlink_to", guard(Path.symlink_to))
+
+
+@pytest.fixture(autouse=True)
 def isolate_config(tmp_path, monkeypatch):
     from chronicle import config
 

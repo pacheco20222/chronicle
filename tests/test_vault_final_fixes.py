@@ -1,3 +1,4 @@
+import sys
 """Regression coverage for Obsidian naming and final review fixes."""
 import re
 from urllib.parse import unquote
@@ -44,7 +45,7 @@ def test_heading_markers_removed_before_title_bounding(prefix):
     assert paths.memory_title('#Title') == '#Title'
 
 
-@pytest.mark.parametrize('character', list('#^[]|'))
+@pytest.mark.parametrize('character', [c for c in '#^[]|' if not (c == '|' and sys.platform == 'win32')])
 def test_special_vault_sources_use_encoded_markdown_links(tmp_path, character):
     source = tmp_path / 'Notes' / f'C{character}(x).md'
     source.parent.mkdir()

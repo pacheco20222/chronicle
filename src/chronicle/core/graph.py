@@ -25,6 +25,63 @@ def explicit_relations(record: dict) -> list[dict]:
     return relations
 
 
+def _nearest_neighbors(
+    records: list[dict], k: int, cross_project: bool, min_similarity: float
+) -> dict[tuple[int, int], float]:
+    """Each record's `k` most similar others (index pair -> cosine similarity).
+
+    Pairwise cosine over every record is n^2 x dimensions: minutes in plain
+    Python at a thousand memories, milliseconds with numpy (installed with the
+    semantic extra, which is also what produces the vectors).
+    """
+    try:
+        import numpy as np
+    except ImportError:
+        return _nearest_neighbors_plain(records, k, cross_project, min_similarity)
+
+    n = len(records)
+    dimensions = max((len(r["vector"] or ()) for r in records), default=0)
+    if n == 0 or dimensions == 0:
+        return {}
+    vectors = np.zeros((n, dimensions), dtype=np.float32)
+    for i, record in enumerate(records):
+        vector = record["vector"]
+        if vector is not None and len(vector) == dimensions:
+            vectors[i] = vector
+    norms = np.linalg.norm(vectors, axis=1)
+    vectors /= np.where(norms > 0, norms, 1.0)[:, None]
+    similarity = vectors @ vectors.T
+    np.fill_diagonal(similarity, -1.0)
+    if not cross_project:
+        projects = np.array([r["project"] for r in records])
+        similarity[projects[:, None] != projects[None, :]] = -1.0
+    edges: dict[tuple[int, int], float] = {}
+    for i in range(n):
+        row = similarity[i]
+        candidates = np.nonzero(row >= min_similarity)[0]
+        for j in candidates[np.argsort(-row[candidates], kind="stable")[:k]]:
+            edges[(min(i, int(j)), max(i, int(j)))] = float(row[j])
+    return edges
+
+
+def _nearest_neighbors_plain(
+    records: list[dict], k: int, cross_project: bool, min_similarity: float
+) -> dict[tuple[int, int], float]:
+    n = len(records)
+    edges: dict[tuple[int, int], float] = {}
+    for i in range(n):
+        scored = []
+        for j in range(n):
+            if j == i or not (cross_project or records[j]["project"] == records[i]["project"]):
+                continue
+            similarity = cosine(records[i]["vector"], records[j]["vector"])
+            if similarity >= min_similarity:
+                scored.append((j, similarity))
+        for j, similarity in sorted(scored, key=lambda pair: -pair[1])[:k]:
+            edges[(min(i, j), max(i, j))] = similarity
+    return edges
+
+
 def build_graph_data(
     records: list[dict],
     k: int = K_NEIGHBORS,
@@ -32,25 +89,7 @@ def build_graph_data(
     min_similarity: float = MIN_SIMILARITY,
     current_project: str | None = None,
 ) -> dict:
-    n = len(records)
-    sim = [[0.0] * n for _ in range(n)]
-    for i in range(n):
-        for j in range(n):
-            if i != j:
-                sim[i][j] = cosine(records[i]["vector"], records[j]["vector"])
-
-    edge_set = set()
-    for i in range(n):
-        candidates = [
-            j
-            for j in range(n)
-            if j != i
-            and (cross_project or records[j]["project"] == records[i]["project"])
-            and sim[i][j] >= min_similarity
-        ]
-        neighbors = sorted(candidates, key=lambda j: -sim[i][j])[:k]
-        for j in neighbors:
-            edge_set.add(tuple(sorted((i, j))))
+    semantic_edges = _nearest_neighbors(records, k, cross_project, min_similarity)
 
     latest_checkpoint = {}
     for record in records:
@@ -91,10 +130,10 @@ def build_graph_data(
         {
             "source": records[i]["id"],
             "target": records[j]["id"],
-            "sim": round(sim[i][j], 3),
+            "sim": round(similarity, 3),
             "kind": "semantic",
         }
-        for i, j in edge_set
+        for (i, j), similarity in semantic_edges.items()
     ]
     id_to_index = {record["id"]: idx for idx, record in enumerate(records)}
     for record in records:

@@ -35,6 +35,19 @@ def _print_status(data: dict) -> None:
             print(path)
 
 
+def _project_name(args) -> str:
+    """The named project, or the one registered for the current folder."""
+    if args.project:
+        return args.project
+    name = registry.lookup(Path.cwd())
+    if not name:
+        raise ValueError(
+            "no project given and this folder isn't a registered project; "
+            f"run `chronicle vault {args.command} PROJECT` or `chronicle register --project NAME` first"
+        )
+    return name
+
+
 def _run(args) -> None:
     if args.command == 'set':
         print(f"Vault: {settings.set_vault_path(Path(args.path))}")
@@ -44,9 +57,10 @@ def _run(args) -> None:
         _print_status(mirror.status())
         return
     if args.command == 'add':
-        _print_result(mirror.add_project(args.project))
+        _print_result(mirror.add_project(_project_name(args)))
     elif args.command == 'remove':
-        print(f'{args.project}: {mirror.remove_project(args.project)} deleted')
+        project = _project_name(args)
+        print(f'{project}: {mirror.remove_project(project)} deleted')
     else:
         results = [mirror.sync_project(args.project)] if args.project is not None else mirror.sync_all()
         for result in results:
@@ -58,7 +72,7 @@ def main(argv: list[str]) -> None:
     commands = parser.add_subparsers(dest='command', required=True)
     commands.add_parser('set', help='set the vault folder').add_argument('path')
     for command in ('add', 'remove'):
-        commands.add_parser(command, help=f'{command} a mirrored project').add_argument('project')
+        commands.add_parser(command, help=f'{command} a mirrored project (default: the current folder)').add_argument('project', nargs='?')
     commands.add_parser('status', help='show mirror status and diagnostics')
     commands.add_parser('sync', help='rebuild mirrored pages').add_argument('project', nargs='?')
     args = parser.parse_args(argv)

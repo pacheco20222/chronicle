@@ -419,8 +419,8 @@ def memory_dashboard_graph(
 
 
 @mcp.tool
-def memory_dashboard_snapshot() -> dict:
-    return dashboard.build_snapshot(_get_service())
+def memory_dashboard_snapshot(fresh_control: bool = False) -> dict:
+    return dashboard.build_snapshot(_get_service(), fresh_control=fresh_control)
 
 
 @mcp.tool

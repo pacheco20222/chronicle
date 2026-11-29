@@ -53,6 +53,7 @@ def test_set_vault_path_refuses_home_and_root(tmp_path, monkeypatch):
 def test_set_vault_path_expands_home(tmp_path, monkeypatch):
     monkeypatch.setattr(Path, "home", lambda: tmp_path)
     monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))
     assert settings.set_vault_path(Path("~/vault")) == tmp_path / "vault"
 
 
