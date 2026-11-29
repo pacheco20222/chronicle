@@ -9,6 +9,8 @@ Everyday:
   start [--port N] [--background]   start the dashboard (and Qdrant if semantic search is on)
   stop                              stop a backgrounded dashboard
   register NAME [--force]           register the current folder as a project
+  setup --global [--print] [--no-hook]
+                                    install once for every installed app at user level
   setup AGENT --project NAME [--print]
                                     write the MCP config for AGENT, one of
                                     claude-desktop, claude-code, cursor, codex
@@ -27,6 +29,13 @@ Memories:
         [--min-similarity N] [--out FILE]
                                     write and open a 3D memory graph
   eval --project NAME               report on a project's memory quality
+
+Vault:
+  vault set PATH                    set the Obsidian vault folder
+  vault add PROJECT                 opt in and sync an existing project
+  vault remove PROJECT              opt out and delete generated pages
+  vault status                      show vault projects and diagnostics
+  vault sync [PROJECT]              rebuild one or all mirrored projects
 
 Scopes:
   scope create PATH                 create a scope (and any missing parents)
@@ -96,6 +105,7 @@ COMMANDS = {
     "setup": _module_main("setup_cli"),
     "register": _module_main("register_cli"),
     "scope": _module_main("scope_cli"),
+    "vault": _module_main("vault_cli"),
     "dashboard": _module_main("dashboard_cli"),
     "eval": _module_main("eval_cli"),
     "update": _module_main("update_cli"),
@@ -149,3 +159,8 @@ def main() -> None:
         print(HELP, end="", file=sys.stderr)
         raise SystemExit(2)
     handler(rest)
+    from chronicle import project_resolution
+
+    notice = project_resolution.take_registration_notice()
+    if notice is not None:
+        print(f"[Chronicle] {notice}", file=sys.stderr)

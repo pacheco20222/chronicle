@@ -3,6 +3,21 @@
 ## Unreleased
 
 ### Added
+- Opt-in Obsidian vault mirror with linked project pages, chronological logs,
+  one page per memory, and a file catalog of registered project folders.
+- `chronicle vault` CLI (`set`, `add`, `remove`, `sync`, `status`), dashboard
+  **Show in Obsidian** toggles, and **Sync vault** using shared job progress.
+- MCP tools `memory_vault_status`, `memory_vault_add_project`,
+  `memory_vault_remove_project`, `memory_vault_sync`, and `memory_list_files`.
+- `memory_add(source=...)` records a source file or URL, linking a note back
+  to its origin in the mirror.
+- `chronicle setup --global` installs once for every installed app at user
+  level. Git repos register automatically on first use with a one-time
+  notice; other folders, including Obsidian vaults, ask first. If a folder's
+  name already exists as a project in storage, the agent asks whether to
+  connect it or use a different name instead of auto-registering it.
+  Claude Desktop uses a single global `chronicle` entry with `scope_path`
+  per call after `memory_list_scopes`.
 - With semantic search on, `chronicle update` and the dashboard's startup
   re-embed every project's memories, so the similarity index is current
   without a manual `chronicle reindex`.
@@ -17,6 +32,19 @@
   `memory_refresh_status`.
 - Importing a folder now skips `node_modules`, `dist`, `build`, `venv`,
   `site-packages` and `__pycache__`.
+
+### Fixed
+- A project's core document saved under a slug other than the project name
+  (e.g. `core`) is now found by core lookups and the session-start hook, which
+  fall back to the project's newest visible `overview` document.
+- Add project no longer registers a folder and silently skips its import when
+  another job (e.g. the startup refresh) is running; it now refuses with
+  "another refresh is already running".
+
+### Security
+- Dependency upgrades for published advisories: pillow 13.0.0 (via fastembed
+  0.9.1), fastmcp 4.2.4, authlib, certifi, dnspython, filelock 4, joserfc,
+  opentelemetry-api.
 
 ## 3.2.0 — 2026-10-19
 

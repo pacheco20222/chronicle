@@ -3,9 +3,12 @@ from pathlib import Path
 from fastmcp import FastMCP
 from fastmcp.exceptions import ToolError
 from fastmcp.server.middleware import Middleware
+from mcp.types import TextContent
 
 from chronicle import config, dashboard, embeddings, graph_cli, refresh, registry, services
 from chronicle.core.runtime import get_runtime
+from chronicle.project_resolution import take_registration_notice
+from chronicle.vault import tools as vault_tools
 
 mcp = FastMCP(
     "chronicle",
@@ -56,12 +59,11 @@ mcp = FastMCP(
         "stay a few lines, not an essay — a project's own overview remains "
         "the primary thing to read; a parent scope's core is a quick precursor, "
         "not a competing wall of text. Call memory_scope_reparent only when "
-        "the user explicitly asks to reorganize their own scope tree. If any memory "
-        "tool call fails because no project is set for this folder, or "
-        "the user explicitly asks to set up Chronicle here, call "
-        "memory_register_project(name) with a short project id — it "
-        "registers the current folder so every future call in it "
-        "resolves automatically, immediately, no restart needed. Beyond "
+        "the user explicitly asks to reorganize their own scope tree. Git repos "
+        "register automatically. For other folders, ask the user which project "
+        "to use, then call memory_register_project(name). Clients with no project "
+        "folder (Claude Desktop) must call memory_list_scopes, confirm the project "
+        "with the user, and pass scope_path on every call for that chat. Beyond "
         "explicit requests: if you notice a change worth reflecting in "
         "the project overview document, ask before updating it — don't "
         "update it silently. Separately, if a while has passed without "
@@ -92,7 +94,8 @@ mcp = FastMCP(
         "were never true, memory_merge to combine sources, and memory_split "
         "to replace one source with fragments; use memory_add with "
         "supersedes for a genuinely new replacement fact and memory_link "
-        "for relationships without replacement."
+        "for relationships without replacement. "
+        "When the user asks to note a file or vault note in Chronicle, read it and call memory_add with source=<path>; use memory_list_files to find documents in the project folder; only call memory_vault_add_project/remove_project when the user asks."
     ),
 )
 
@@ -129,7 +132,20 @@ class QdrantUnavailableMiddleware(Middleware):
             raise
 
 
+class RegistrationNoticeMiddleware(Middleware):
+    """Append an automatic registration notice to the next tool result once."""
+
+    async def on_call_tool(self, context, call_next):
+        result = await call_next(context)
+        if isinstance(getattr(result, "content", None), list):
+            notice = take_registration_notice()
+            if notice:
+                result.content.append(TextContent(type="text", text=f"[Chronicle] {notice}"))
+        return result
+
+
 mcp.add_middleware(QdrantUnavailableMiddleware())
+mcp.add_middleware(RegistrationNoticeMiddleware())
 
 _service = None
 
@@ -141,6 +157,9 @@ def _get_service():
     return _service
 
 
+vault_tools.register(mcp, _get_service)
+
+
 @mcp.tool
 def memory_add(
     content: str,
@@ -149,9 +168,13 @@ def memory_add(
     confidence: float | None = None,
     extraction_method: str | None = None,
     scope_path: str | None = None,
+    source: str | None = None,
 ) -> dict:
     project = scope_path if scope_path is not None else config.get_project()
     config.validate_type(type)
+    source = source if source and source.strip() else None
+    if source is not None and not source.startswith(("http://", "https://")):
+        source = str(Path(source).expanduser().resolve())
     vector = embeddings.embed_or_empty(content)
     memory_id = _get_service().add_memory(
         vector,
@@ -161,6 +184,8 @@ def memory_add(
         supersedes=supersedes,
         confidence=confidence,
         extraction_method=extraction_method,
+        source=source,
+        source_kind="reference",
     )
     return {
         "id": memory_id,
@@ -170,6 +195,8 @@ def memory_add(
         "supersedes": supersedes,
         "confidence": confidence,
         "extraction_method": extraction_method,
+        "source": source,
+        "source_kind": "reference" if source is not None else None,
     }
 
 
@@ -408,26 +435,17 @@ def memory_refresh_all() -> dict:
 def memory_add_project(folder: str, name: str, type: str = "note") -> dict:
     try:
         return refresh.add_project(_get_service(), folder, name, type)
-    except (ValueError, registry.AlreadyRegisteredError) as error:
+    except (ValueError, registry.AlreadyRegisteredError, refresh.JobBusyError) as error:
         raise ToolError(str(error)) from None
 
 
 @mcp.tool
 def memory_list_folders(path: str | None = None) -> dict:
     """Sub-folders of `path` (the home folder when omitted), for the dashboard's folder picker."""
-    here = Path(path).expanduser() if path else Path.home()
-    here = here.resolve()
-    if not here.is_dir():
-        raise ToolError(f"{path} is not a folder")
     try:
-        names = sorted(
-            (entry.name for entry in here.iterdir() if not entry.name.startswith(".") and entry.is_dir()),
-            key=str.lower,
-        )
-    except OSError:  # unreadable folder: show it as empty rather than failing the picker
-        names = []
-    parent = None if here == Path(here.anchor) else str(here.parent)
-    return {"path": str(here), "parent": parent, "folders": names}
+        return refresh.list_folders(path)
+    except ValueError as error:
+        raise ToolError(str(error)) from None
 
 
 @mcp.tool
