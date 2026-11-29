@@ -110,6 +110,19 @@ def test_semantic_commands_toggle_the_setting(tmp_path, monkeypatch, capsys):
     assert config.semantic_enabled() is False
 
 
+def test_semantic_enable_re_embeds_everything(tmp_path, monkeypatch):
+    """Edits made while semantic search was off left stale vectors behind."""
+    from chronicle import embeddings, services
+
+    monkeypatch.setattr(config, "CONFIG_PATH", tmp_path / "config.json")
+    monkeypatch.setattr(embeddings, "require_semantic_deps", lambda: None)
+    monkeypatch.setattr(services, "ensure_qdrant", lambda: None)
+    calls = []
+    monkeypatch.setattr(semantic_cli, "_reindex_main", calls.append)
+    semantic_cli.main(["enable"])
+    assert calls == [["--full"]]
+
+
 def test_semantic_enable_explains_missing_extra(monkeypatch):
     import importlib.util
 

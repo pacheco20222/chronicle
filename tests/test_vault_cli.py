@@ -97,3 +97,18 @@ def test_cli_success_ignores_stale_status(service, tmp_path, monkeypatch, comman
     # Simulate a refresh error written between this run finishing and status inspection.
     monkeypatch.setattr(VaultMirror, 'status', lambda self: {'last_error': 'stale refresh error'})
     invoke(monkeypatch, *command)
+
+
+def test_add_defaults_to_the_current_folders_project(service, tmp_path, monkeypatch, capsys):
+    folder = tmp_path / 'here'
+    folder.mkdir()
+    registry.register(folder, 'demo')
+    service.add_memory([0.0], 'note', 'demo', 'note')
+    settings.set_vault_path(tmp_path / 'vault')
+    monkeypatch.chdir(folder)
+    invoke(monkeypatch, 'add')
+    assert settings.vault_projects() == ['demo']
+    monkeypatch.chdir(tmp_path)
+    with pytest.raises(SystemExit):
+        invoke(monkeypatch, 'remove')
+    assert 'registered project' in capsys.readouterr().err

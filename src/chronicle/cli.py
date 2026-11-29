@@ -20,7 +20,7 @@ Everyday:
 
 Search:
   semantic enable|disable|status    turn similarity search (Qdrant + model) on or off
-  reindex [--project NAME]          rebuild the similarity index from your memories
+  reindex [--project NAME] [--full] embed memories missing from the similarity index (--full: all)
 
 Memories:
   import PATH --project NAME --type TYPE
@@ -32,8 +32,8 @@ Memories:
 
 Vault:
   vault set PATH                    set the Obsidian vault folder
-  vault add PROJECT                 opt in and sync an existing project
-  vault remove PROJECT              opt out and delete generated pages
+  vault add [PROJECT]               opt in and sync a project (default: this folder's)
+  vault remove [PROJECT]            opt out and delete generated pages
   vault status                      show vault projects and diagnostics
   vault sync [PROJECT]              rebuild one or all mirrored projects
 

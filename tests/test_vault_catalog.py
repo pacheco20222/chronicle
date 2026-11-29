@@ -1,3 +1,4 @@
+import sys
 import os
 import time
 from dataclasses import FrozenInstanceError
@@ -38,6 +39,7 @@ def test_scan_skips_hidden_and_importer_directories(tmp_path):
     assert catalog().list_files('p', query='absent') == ([], False)
 
 
+@pytest.mark.skipif(sys.platform == 'win32', reason='time.tzset is POSIX-only')
 def test_entry_metadata_is_frozen_and_utc(tmp_path, monkeypatch):
     folder = tmp_path / 'project'
     path = put(folder, 'terms.pdf', 'hello')
@@ -151,6 +153,8 @@ def test_empty_registration_and_empty_folder_differ(tmp_path):
     'bad\u2066.pdf', 'bad\u200e.pdf', 'bad\n.pdf', 'bad`.exe',
 ])
 def test_render_unsafe_paths_are_inert(tmp_path, name):
+    if '\n' in name and sys.platform == 'win32':
+        pytest.skip('Windows filenames cannot contain control characters')
     folder = tmp_path / 'project'
     put(folder, name)
     registry.register(folder, 'p')

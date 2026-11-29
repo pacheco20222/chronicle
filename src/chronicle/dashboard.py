@@ -1,5 +1,6 @@
 import json
 import subprocess
+import time
 import sys
 from collections import Counter
 
@@ -171,7 +172,24 @@ def _chronicle_processes() -> list[dict]:
     return processes
 
 
-def build_snapshot(service) -> dict:
+_CONTROL_TTL_SECONDS = 30
+_control_cache: tuple[float, dict] | None = None
+
+
+def _control_sample(fresh: bool) -> dict:
+    """Docker/process readouts shell out (PowerShell on Windows: seconds), and
+    the dashboard re-reads the snapshot after every job, so reuse a recent one
+    unless the Control tab's "Refresh sample" asks for a fresh reading."""
+    global _control_cache
+    now = time.monotonic()
+    if not fresh and _control_cache and now - _control_cache[0] < _CONTROL_TTL_SECONDS:
+        return _control_cache[1]
+    sample = {"docker": _docker_status(), "chronicle_processes": _chronicle_processes()}
+    _control_cache = (now, sample)
+    return sample
+
+
+def build_snapshot(service, fresh_control: bool = False) -> dict:
     records = service.get_all_with_vectors()
     graph = graph_cli._build_graph_data(records, cross_project=False, current_project=None)
     graph["scopes"] = service.scope_graph_nodes()
@@ -183,17 +201,13 @@ def build_snapshot(service) -> dict:
     projects = []
     for project in sorted(set(paths_by_project) | set(records_by_project)):
         project_records = records_by_project.get(project, [])
-        project_graph = graph_cli._build_graph_data(
-            project_records,
-            cross_project=False,
-            current_project=project,
-        )
+        members = {record["id"] for record in project_records}
         projects.append(
             {
                 "name": project,
                 "paths": paths_by_project.get(project, []),
                 "node_count": service.count(project),
-                "edge_count": len(project_graph["edges"]),
+                "edge_count": sum(1 for e in graph["edges"] if e["source"] in members and e["target"] in members),
                 "type_counts": dict(sorted(Counter(r["type"] for r in project_records).items())),
             }
         )
@@ -219,8 +233,7 @@ def build_snapshot(service) -> dict:
         "vault": _vault_status(service),
         "control": {
             "qdrant": qdrant,
-            "docker": _docker_status(),
-            "chronicle_processes": _chronicle_processes(),
+            **_control_sample(fresh_control),
             "sampled": True,
         },
     }

@@ -61,7 +61,8 @@ The first line adds the optional `semantic` extra (`fastembed`, `qdrant-client`)
 which the small base install leaves out. `enable` starts Qdrant in Docker, downloads the embedding model (~500MB, once) and
 indexes your existing memories. `chronicle semantic disable` goes back to
 keyword-only without deleting anything, and `chronicle reindex` rebuilds the
-similarity index from your memories if it is ever lost. No GPU and no separate
+similarity index from your memories if it is ever lost (it embeds only what is
+missing; `--full` re-embeds everything). No GPU and no separate
 embedding service needed: `fastembed` runs locally on CPU.
 
 **Where your data lives:** every registered project's memories live in
@@ -816,7 +817,7 @@ project explicitly:
 
 ```bash
 chronicle vault set <path>
-chronicle vault add <project>
+chronicle vault add <project>   # or just `chronicle vault add` inside a registered project folder
 chronicle vault status
 chronicle vault sync
 ```

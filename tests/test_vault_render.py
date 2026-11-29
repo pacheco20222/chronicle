@@ -1,3 +1,4 @@
+import sys
 import json
 from dataclasses import FrozenInstanceError
 
@@ -444,6 +445,7 @@ def test_nul_source_does_not_abort_memory_page(tmp_path):
     assert frontmatter(page)['source'] == item['source']
 
 
+@pytest.mark.skipif(sys.platform == 'win32', reason='Windows filenames cannot contain control characters')
 def test_symlink_to_control_character_filename_is_inert(tmp_path):
     from chronicle.vault.render import _source_link
 
@@ -460,6 +462,7 @@ def test_expanded_home_source_remains_a_document_link(tmp_path, monkeypatch):
     from chronicle.vault.render import _source_link
 
     monkeypatch.setenv('HOME', str(tmp_path))
+    monkeypatch.setenv('USERPROFILE', str(tmp_path))
     source = tmp_path / 'report.pdf'
     source.write_text('document')
     assert _source_link('~/report.pdf', tmp_path / 'vault') == f'[report.pdf]({source.as_uri()})'

@@ -13,6 +13,7 @@ def stub_embeddings(monkeypatch):
 @pytest.mark.parametrize("source", ["~/x/../x/terms.pdf", "invoices/terms.pdf"])
 def test_memory_add_stores_a_resolved_file_reference(tmp_path, monkeypatch, service, source):
     monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))
     monkeypatch.chdir(tmp_path)
     expected = tmp_path / ("x/terms.pdf" if source.startswith("~") else source)
 

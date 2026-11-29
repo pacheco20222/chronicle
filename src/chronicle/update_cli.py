@@ -144,7 +144,7 @@ def _refresh_projects(repo: Path) -> None:
     if not config.semantic_enabled():
         return
     _say("Refreshing every project's similarity index...")
-    if _run([sys.executable, "-m", "chronicle", "reindex"], repo).returncode != 0:
+    if _run([sys.executable, "-m", "chronicle", "reindex", "--full"], repo).returncode != 0:
         _say(
             "Note: refreshing the similarity index failed; run `chronicle reindex` once it's sorted out.",
             file=sys.stderr,

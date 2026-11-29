@@ -4,6 +4,12 @@ from threading import Lock
 
 from chronicle import config
 
+# The model reads up to 8192 tokens, but cost grows with length and a few
+# thousand characters capture what a memory is about. Uncapped, long memories
+# took ~0.5s each and gigabytes of RAM on Windows.
+MAX_CHARS = 2000
+_MAX_THREADS = 8  # ONNX Runtime slows down again past ~8 threads on many-core CPUs
+
 _model = None
 _model_lock = Lock()
 
@@ -52,9 +58,10 @@ def embed_text(text: str) -> list[float]:
                     model_name=config.EMBED_MODEL,
                     cache_dir=str(Path.home() / ".chronicle" / "models"),
                     lazy_load=True,
+                    threads=min(os.cpu_count() or 1, _MAX_THREADS),
                 )
 
-    embedding = next(iter(_model.embed([text])))
+    embedding = next(iter(_model.embed([text[:MAX_CHARS]])))
     return embedding.tolist()
 
 
