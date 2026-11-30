@@ -22,6 +22,7 @@ found = [r["content"] for r in server.memory_search("how does deploy work")]
 assert found == ["Deploy runs on every merge to main"], found
 assert services.compose_file().is_file(), "docker-compose.yml missing from the wheel"
 assert not {"fastembed", "qdrant_client"} & set(sys.modules), "base install loaded semantic deps"
+assert "markitdown" not in sys.modules, "base install loaded document deps"
 print("dashboard_dist:", (dashboard_cli._dashboard_dist() / "index.html").is_file())
 """
 

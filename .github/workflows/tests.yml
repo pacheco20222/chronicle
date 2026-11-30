@@ -30,7 +30,7 @@ jobs:
       - uses: astral-sh/setup-uv@20cfd1bf945f4377ade1205e4dbc17946fc9a30d # v10.0.1
         with:
           python-version: "3.12"
-      - run: uv export --format requirements-txt --no-hashes --no-emit-project -o requirements-audit.txt
+      - run: uv export --all-extras --format requirements-txt --no-hashes --no-emit-project -o requirements-audit.txt
       - run: uvx pip-audit -r requirements-audit.txt --no-deps --disable-pip
 
   wheel:

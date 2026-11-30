@@ -88,7 +88,7 @@ Manage the tree with `memory_list_scopes`, `memory_scope_reparent`, or
 a deliberate, user-requested action, never a side effect of another tool
 call.
 
-## Tools (24 MCP tools)
+## Tools (30 MCP tools)
 
 - **`memory_add(content, type, supersedes=None, confidence=None, extraction_method=None, scope_path=None) -> dict`** — always creates a new memory.
 - **`memory_search(query, type=None, k=5, max_tokens=None, include_linked=False, scope_path=None) -> list[dict]`** — hybrid FTS5 + vector search, RRF-merged, scoped to the current project by default. `type="checkpoint"` returns the newest checkpoints chronologically instead — query text is ignored for that type, since a checkpoint history is a timeline, not a topic.

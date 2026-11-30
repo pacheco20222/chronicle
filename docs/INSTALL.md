@@ -73,6 +73,38 @@ back up `~/.chronicle/chronicle.db` first (see
 [docs/ARCHITECTURE.md § Backups](ARCHITECTURE.md#backups)); a plain copy of
 that one file is also a complete backup.
 
+## PDF and Office documents
+
+Install the optional `documents` extra to read `.pdf`, `.docx`, `.xlsx` and
+`.pptx` files. From your clone:
+
+```bash
+uv tool install --editable ".[documents]" --force
+```
+
+From PyPI, use either:
+
+```bash
+pip install "chronicle-memory[documents]"
+uv tool install "chronicle-memory[documents]" --force
+```
+
+`chronicle import <path>` imports document text as chunked memories, as do
+**Add project** and **Update all** in the dashboard. Unchanged files are not
+converted again: Chronicle checks the file's bytes hash and converter version.
+Without the extra, documents are skipped with one installation hint. The CLI
+prints `Scanned N files: X ingested, Y unchanged, Z skipped.` and reports each
+failed file as `Skipped <path>: <message>` on stderr; dashboard jobs log these
+messages to the server's stderr.
+
+The MCP tool `memory_read_file(path, scope_path=None, offset=0, max_chars=20000)`
+returns a project's file text in pages. Only files inside that project's
+registered folders are allowed; nested projects' files and hidden or skipped
+directories are refused.
+
+Documents are limited to 50 MB each. Scanned (image-only) PDFs have no text:
+there is no OCR. Conversion has no timeout and uses no LLM.
+
 ## Alternative: per-project install
 
 ### Option A: Plugin install (recommended for Claude Code)
