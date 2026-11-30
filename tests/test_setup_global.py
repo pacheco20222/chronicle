@@ -12,6 +12,7 @@ from chronicle.setup_global import setup_global
 
 @pytest.fixture(autouse=True)
 def isolated_apps(tmp_path, monkeypatch):
+    monkeypatch.delenv("COPILOT_HOME", raising=False)
     clone = tmp_path / "clone's folder"
     (clone / "src" / "chronicle").mkdir(parents=True)
     (clone / "pyproject.toml").touch()
@@ -97,7 +98,8 @@ def test_print_mode_changes_nothing(fake_home, calls):
 def test_missing_apps_are_skipped(isolated_apps):
     assert setup_global(dry_run=True, hook=True) == [
         "skipped: Claude Code not found", "skipped: Cursor not found",
-        "skipped: Codex not found", "skipped: Claude Desktop not found",
+        "skipped: Codex not found", "skipped: GitHub Copilot not found",
+        "skipped: Claude Desktop not found",
     ]
     assert list(isolated_apps.iterdir()) == []
 
@@ -123,7 +125,7 @@ def test_warns_about_a_project_level_chronicle_server(fake_home, calls):
 @pytest.mark.parametrize("content", ['{"mcpServers": {"other": {}}}', '{bad', '[]', '{"mcpServers": []}'])
 def test_unrelated_or_malformed_local_config_does_not_block_setup(isolated_apps, content):
     (Path.cwd() / ".mcp.json").write_text(content)
-    assert len(setup_global(dry_run=True, hook=True)) == 4
+    assert len(setup_global(dry_run=True, hook=True)) == 5
 
 
 @pytest.mark.parametrize("arguments", [["--project", "x"], ["--project", ""], ["cursor"]])
@@ -273,3 +275,82 @@ def test_global_helpers_reject_missing_clone_executable(isolated_apps, helper, n
     (clone / ".venv" / directory / (name + suffix)).unlink()
     with pytest.raises(SystemExit, match="uv sync"):
         helper(None, clone)
+
+
+def test_global_configures_copilot_when_home_exists(fake_home, calls):
+    (fake_home / ".copilot").mkdir()
+    setup_global(False, True)
+    config = json.loads((fake_home / ".copilot" / "mcp-config.json").read_text())
+    cursor = json.loads((fake_home / ".cursor" / "mcp.json").read_text())
+    assert config["mcpServers"]["chronicle"] == cursor["mcpServers"]["chronicle"]
+    install_dir = Path(setup_cli.__file__).resolve().parents[2]
+    hook = json.loads((fake_home / ".copilot" / "hooks" / "chronicle-recall.json").read_text())
+    assert hook == {"version": 1, "hooks": {"sessionStart": [{
+        "type": "command", "command": setup_cli._recall_hook_command(None, install_dir), "timeoutSec": 10,
+    }]}}
+    assert [command[0] for command in calls] == ["claude", "codex"]
+
+
+def test_global_copilot_honors_copilot_home(isolated_apps, tmp_path, monkeypatch):
+    home = tmp_path / "elsewhere"
+    home.mkdir()
+    monkeypatch.setenv("COPILOT_HOME", str(home))
+    setup_global(False, True)
+    assert (home / "mcp-config.json").is_file()
+    assert (home / "hooks" / "chronicle-recall.json").is_file()
+    assert not (isolated_apps / ".copilot").exists()
+
+
+def test_global_copilot_no_hook(isolated_apps):
+    home = isolated_apps / ".copilot"
+    home.mkdir()
+    setup_global(False, False)
+    assert (home / "mcp-config.json").is_file()
+    assert not (home / "hooks").exists()
+
+
+def test_global_copilot_print_changes_nothing(isolated_apps):
+    home = isolated_apps / ".copilot"
+    home.mkdir()
+    before = sorted(isolated_apps.rglob("*"))
+    lines = setup_global(True, True)
+    assert sorted(isolated_apps.rglob("*")) == before
+    assert any("chronicle-recall.json" in line and "Would write" in line for line in lines)
+
+
+def test_global_copilot_keeps_other_servers(isolated_apps):
+    home = isolated_apps / ".copilot"
+    home.mkdir()
+    path = home / "mcp-config.json"
+    path.write_text(json.dumps({"mcpServers": {"other": {"command": "foo"}}}))
+    setup_global(False, True)
+    servers = json.loads(path.read_text())["mcpServers"]
+    assert servers["other"] == {"command": "foo"}
+    assert "chronicle" in servers
+
+
+@pytest.mark.parametrize("dry_run", [False, True])
+def test_global_copilot_skips_pinned_entry(isolated_apps, dry_run):
+    home = isolated_apps / ".copilot"
+    home.mkdir()
+    path = home / "mcp-config.json"
+    original = '{ "mcpServers": { "chronicle": { "env": { "CHRONICLE_PROJECT": "dolphin" } } } }'
+    path.write_text(original)
+    lines = setup_global(dry_run, True)
+    assert path.read_text() == original
+    assert not path.with_name(path.name + ".bak").exists()
+    assert any(line.startswith("Skipped") and str(path) in line for line in lines)
+
+
+def test_global_skips_copilot_when_absent(isolated_apps):
+    lines = setup_global(False, True)
+    assert "skipped: GitHub Copilot not found" in lines
+    assert list(isolated_apps.iterdir()) == []
+
+
+def test_global_configures_copilot_when_only_binary_exists(isolated_apps, monkeypatch):
+    monkeypatch.setattr(setup_cli.shutil, "which", lambda name: "/bin/copilot" if name == "copilot" else None)
+    setup_global(False, True)
+    home = isolated_apps / ".copilot"
+    assert (home / "mcp-config.json").is_file()
+    assert (home / "hooks" / "chronicle-recall.json").is_file()
