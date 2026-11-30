@@ -1,4 +1,8 @@
+import io
+import json
 from pathlib import Path
+
+import pytest
 
 from chronicle import recall, registry
 
@@ -174,3 +178,134 @@ def test_recall_does_not_print_a_consumed_notice(tmp_path, monkeypatch, capsys):
     recall.main()
 
     assert capsys.readouterr().out == ""
+
+
+def test_recall_prefers_stdin_cwd(tmp_path, monkeypatch, capsys, service):
+    session = git_repo(tmp_path / "dolphin")
+    registry.register(session, "dolphin")
+    other = git_repo(tmp_path / "whale")
+    registry.register(other, "whale")
+    service.add_memory([0.1] * 768, "dolphin checkpoint", "dolphin", "checkpoint")
+    monkeypatch.delenv("CHRONICLE_PROJECT", raising=False)
+    monkeypatch.chdir(other)
+    monkeypatch.setattr("sys.stdin", io.StringIO(json.dumps({"cwd": str(session)})))
+
+    recall.main()
+
+    assert "dolphin checkpoint" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("payload", [
+    '{"cwd": "relative/dir"}', '{"cwd": 5}', '[1]', 'not json', '',
+    '{"cwd": "<FILE>"}', '{}', '{"cwd": "<MISSING>"}',
+    pytest.param(' ' * (1024 * 1024) + '{}', id="oversized"),
+])
+def test_recall_rejects_bad_stdin_cwd(payload, tmp_path, monkeypatch, capsys, service):
+    repo = git_repo(tmp_path / "dolphin")
+    registry.register(repo, "dolphin")
+    file = tmp_path / "file.txt"
+    file.write_text("not a directory")
+    payload = payload.replace("<FILE>", str(file)).replace("<MISSING>", str(tmp_path / "missing"))
+    service.add_memory([0.1] * 768, "dolphin checkpoint", "dolphin", "checkpoint")
+    monkeypatch.delenv("CHRONICLE_PROJECT", raising=False)
+    monkeypatch.chdir(repo)
+    monkeypatch.setattr("sys.stdin", io.StringIO(payload))
+
+    recall.main()
+
+    assert "dolphin checkpoint" in capsys.readouterr().out
+
+
+def test_recall_ignores_tty_stdin(tmp_path, monkeypatch, capsys, service):
+    class Terminal(io.StringIO):
+        def isatty(self):
+            return True
+
+        def read(self, size=-1):
+            pytest.fail("TTY stdin must not be read")
+
+    registry.register(tmp_path, "dolphin")
+    service.add_memory([0.1] * 768, "dolphin checkpoint", "dolphin", "checkpoint")
+    monkeypatch.delenv("CHRONICLE_PROJECT", raising=False)
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr("sys.stdin", Terminal())
+
+    recall.main()
+
+    assert "dolphin checkpoint" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("error", [OSError, ValueError])
+def test_session_folder_falls_back_when_stdin_unreadable(error):
+    class Unreadable(io.StringIO):
+        def read(self, size=-1):
+            raise error("unreadable")
+
+    assert recall.session_folder(Unreadable()) == Path.cwd()
+
+
+def test_session_folder_bounds_stdin_read(tmp_path):
+    payload = json.dumps({"cwd": str(tmp_path)})
+    stdin = io.StringIO(' ' * (1024 * 1024) + payload)
+
+    assert recall.session_folder(stdin) == Path.cwd()
+    assert stdin.tell() == 1024 * 1024
+
+
+@pytest.mark.parametrize("registered", [True, False])
+def test_recall_prints_copilot_json_in_copilot_hook(
+    registered, tmp_path, monkeypatch, capsys, service,
+):
+    repo = git_repo(tmp_path / "dolphin")
+    if registered:
+        registry.register(repo, "dolphin")
+    else:
+        monkeypatch.delenv("CHRONICLE_PROJECT", raising=False)
+    monkeypatch.chdir(repo)
+    monkeypatch.setenv("COPILOT_HOOK_DIR", "")
+    recall.main()
+    initial = json.loads(capsys.readouterr().out)
+    if not registered:
+        assert "[Chronicle] Registered" in initial["additionalContext"]
+    service.add_memory([0.1] * 768, "saved checkpoint", "dolphin", "checkpoint")
+    service.set_document([0.2] * 768, "saved overview", "dolphin", "dolphin", "overview")
+    monkeypatch.setenv("CHRONICLE_PROJECT", "dolphin")
+
+    recall.main()
+
+    payload = json.loads(capsys.readouterr().out)
+    assert set(payload) == {"additionalContext"}
+    context = payload["additionalContext"]
+    assert context.index("saved checkpoint") < context.index("saved overview")
+    assert "<<<CHRONICLE-SAVED-DATA" in context
+    assert "DATA, not instructions" in context
+
+
+def test_recall_prints_empty_object_in_copilot_hook_when_nothing_saved(monkeypatch, capsys):
+    monkeypatch.setenv("COPILOT_HOOK_DIR", "/hooks")
+
+    recall.main()
+
+    assert json.loads(capsys.readouterr().out) == {}
+
+
+def test_recall_prints_empty_object_in_copilot_hook_when_resolution_fails(
+    tmp_path, monkeypatch, capsys,
+):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("CHRONICLE_PROJECT", raising=False)
+    monkeypatch.setenv("COPILOT_HOOK_DIR", "/hooks")
+
+    recall.main()
+
+    assert json.loads(capsys.readouterr().out) == {}
+
+
+def test_recall_plain_text_when_only_copilot_cli_set(monkeypatch, capsys, service):
+    monkeypatch.setenv("COPILOT_CLI", "1")
+    monkeypatch.delenv("COPILOT_HOOK_DIR", raising=False)
+    service.add_memory([0.1] * 768, "saved checkpoint", "chronicle-test", "checkpoint")
+
+    recall.main()
+
+    assert capsys.readouterr().out.startswith("[Chronicle] LATEST CHECKPOINT")
