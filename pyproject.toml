@@ -40,6 +40,10 @@ semantic = [
     "fastembed>=0.8.0",
     "qdrant-client>=1.19.0",
 ]
+# PDF/Office import and memory_read_file; without it only .md/.txt are read
+documents = [
+    "markitdown[pdf,docx,xlsx,pptx]>=0.1.9",
+]
 
 [project.scripts]
 chronicle = "chronicle.cli:main"
@@ -57,6 +61,7 @@ dev = [
     "pytest>=9.1.1",
     "fastembed>=0.8.0",
     "qdrant-client>=1.19.0",
+    "markitdown[pdf,docx,xlsx,pptx]>=0.1.9",
 ]
 
 [tool.pytest.ini_options]

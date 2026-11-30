@@ -87,7 +87,7 @@ def test_import_normalizes_crlf_so_paragraph_chunking_still_works(tmp_path):
     path = tmp_path / "crlf.md"
     path.write_bytes(b"first\r\n\r\nsecond")
 
-    assert import_cli._chunk_text(import_cli._read_text(str(path)), max_chars=8) == ["first", "second"]
+    assert import_cli._chunk_text(import_cli.read_text_file(str(path)), max_chars=8) == ["first", "second"]
 
 
 POWERSHELL_SCRIPTS = sorted(SCRIPTS.glob("*.ps1"))
