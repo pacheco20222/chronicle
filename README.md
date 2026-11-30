@@ -1,6 +1,6 @@
 # Chronicle
 
-Self-hosted, project-scoped memory for Claude Code, Cursor, and Codex.
+Self-hosted, project-scoped memory for Claude Code, Cursor, Codex, and GitHub Copilot.
 No cloud services, no paid APIs — everything runs on your own machine.
 
 Chronicle gives an AI coding agent a place to remember things across
@@ -73,9 +73,9 @@ chronicle setup --global
 ```
 
 Run `uv tool update-shell` if `chronicle` isn't on your PATH. Setup configures
-installed Claude Code, Cursor, Codex, and Claude Desktop apps at user level;
+installed Claude Code, Cursor, Codex, GitHub Copilot, and Claude Desktop apps at user level;
 apps not found are skipped. Add `--print` to preview or `--no-hook` to skip
-Claude Code's recall hook.
+Claude Code's and Copilot's recall hooks.
 
 Git repos register automatically on first use, with a one-time
 `[Chronicle] Registered ...` notice. If the folder's name already exists as
@@ -90,6 +90,24 @@ every call for that chat.
 See [Install once](docs/INSTALL.md#install-once) for details, or
 [Alternative: per-project install](docs/INSTALL.md#alternative-per-project-install)
 for the existing plugin and manual setup paths.
+
+## GitHub Copilot CLI and app
+
+The existing Claude Code plugin works unchanged in Copilot:
+
+```bash
+copilot plugin marketplace add pacheco20222/chronicle
+copilot plugin install chronicle@chronicle
+```
+
+Plugin and repo recall hooks require a trusted folder; Copilot asks on first
+interactive use. Alternatively, `chronicle setup --global` writes
+`~/.copilot/mcp-config.json` and `~/.copilot/hooks/chronicle-recall.json`
+(`$COPILOT_HOME` overrides `~/.copilot`). For a project install, run
+`chronicle setup copilot --project NAME` from the repo; it writes the same
+`.mcp.json` and `.claude/settings.json` recall hook as Claude Code.
+Restart Copilot or run `/mcp` after setup. The app (`copilot app`) uses
+the same install. See [Copilot setup](docs/INSTALL.md#github-copilot-cli-and-app).
 
 ## Alternative: per-project Claude Code plugin
 

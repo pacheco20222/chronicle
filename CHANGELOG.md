@@ -24,6 +24,9 @@
   skip where the platform cannot run them.
 
 ### Added
+- GitHub Copilot CLI and app support: the existing Claude Code plugin,
+  `chronicle setup --global` (respecting `$COPILOT_HOME`), and
+  `chronicle setup copilot --project NAME`, with session-start recall.
 - Opt-in Obsidian vault mirror with linked project pages, chronological logs,
   one page per memory, and a file catalog of registered project folders.
 - `chronicle vault` CLI (`set`, `add`, `remove`, `sync`, `status`), dashboard

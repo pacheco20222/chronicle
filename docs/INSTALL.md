@@ -18,11 +18,15 @@ This configures every installed app at user level, skipping apps not found:
   in `~/.claude/settings.json`.
 - **Cursor:** `~/.cursor/mcp.json`.
 - **Codex:** `codex mcp add`.
+- **GitHub Copilot CLI and app:** `~/.copilot/mcp-config.json` plus a
+  recall hook in `~/.copilot/hooks/chronicle-recall.json` (`$COPILOT_HOME`
+  overrides `~/.copilot`).
 - **Claude Desktop:** one global `chronicle` entry in
   `claude_desktop_config.json`, serving all projects.
 
 Use `chronicle setup --global --print` to preview without changing anything,
-or `chronicle setup --global --no-hook` to skip Claude Code's recall hook.
+or `chronicle setup --global --no-hook` to skip Claude Code's and Copilot's
+recall hooks.
 Setup warns if a project-level `.mcp.json` also defines `chronicle`;
 resolve that duplicate before relying on the global entry.
 
@@ -289,7 +293,9 @@ isn't valid JSON. Re-running it is harmless. Add `--print` to see what it
 would write without changing anything. Run it once per project (each gets
 its own entry), then do step 4 below: fully quit and reopen Desktop.
 The same command exists for the other agents, run from the repo folder:
-`chronicle setup claude-code|cursor|codex --project NAME`. For `claude-code` it also sets the session-start recall hook in `.claude/settings.json` (skip with `--no-hook`; not needed if you use the plugin).
+`chronicle setup claude-code|cursor|codex|copilot --project NAME`. For
+`claude-code` and `copilot` it also sets the session-start recall hook in
+`.claude/settings.json` (skip with `--no-hook`; not needed if you use the plugin).
 
 The manual steps below do the same thing by hand.
 
@@ -480,6 +486,44 @@ projects to resolve differently *at the exact same time*, that still
 works automatically too, since resolution happens per-invocation from
 each session's own working directory — there's no shared state between
 them beyond the registry file both read from.
+
+#### GitHub Copilot CLI and app
+
+The existing Claude Code plugin works unchanged in GitHub Copilot. Install it
+from a terminal:
+
+```bash
+copilot plugin marketplace add pacheco20222/chronicle
+copilot plugin install chronicle@chronicle
+```
+
+Plugin and repo recall hooks run only after you trust the folder. Copilot
+asks on first interactive use.
+
+For a global install from your Chronicle clone, use:
+
+```bash
+chronicle setup --global
+```
+
+Setup detects Copilot when `copilot` is on PATH or its home directory exists.
+It writes `~/.copilot/mcp-config.json` and the session-start recall hook in
+`~/.copilot/hooks/chronicle-recall.json`. If `$COPILOT_HOME` is set, both
+files go under that directory instead. Recall detects Copilot hooks through
+`COPILOT_HOOK_DIR` and uses `cwd` from hook stdin to resolve the session's
+project folder.
+
+For a project install, run this from the repo folder:
+
+```bash
+chronicle setup copilot --project NAME
+```
+
+This writes the same `.mcp.json` and `.claude/settings.json` recall hook as
+`chronicle setup claude-code --project NAME`; Copilot reads both files.
+
+After setup, restart Copilot or run `/mcp`. The GitHub Copilot app uses the
+same install; launch it with `copilot app`.
 
 #### 7. Running `chronicle`'s other commands (import, graph, dashboard, scope)
 
