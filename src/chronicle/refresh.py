@@ -81,8 +81,9 @@ def start(service) -> dict:
 
 
 def add_project(service, folder: str, project: str, type_: str) -> dict:
-    """Register `folder` as `project` and import its .md/.txt files as memories.
+    """Register `folder` as `project` and import its files as memories.
 
+    Supports .md/.txt, plus PDF/Office with the documents extra.
     Adding the same folder again re-scans it: only changed or new files import.
     """
     path = Path(folder).expanduser()

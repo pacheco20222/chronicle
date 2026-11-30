@@ -25,8 +25,9 @@
 
 ### Added
 - Optional `documents` extra for PDF and Office imports through `chronicle import`
-  and dashboard Add project / Update all, with unchanged-file detection and
-  per-file skip messages; `memory_read_file` reads project files in pages.
+  and dashboard Add project. Re-running `chronicle import <folder>` picks up
+  edits and skips unchanged files quickly, with per-file skip messages;
+  `memory_read_file` reads project files in pages.
 - Opt-in Obsidian vault mirror with linked project pages, chronological logs,
   one page per memory, and a file catalog of registered project folders.
 - `chronicle vault` CLI (`set`, `add`, `remove`, `sync`, `status`), dashboard

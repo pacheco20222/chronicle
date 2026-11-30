@@ -76,22 +76,28 @@ that one file is also a complete backup.
 ## PDF and Office documents
 
 Install the optional `documents` extra to read `.pdf`, `.docx`, `.xlsx` and
-`.pptx` files. From your clone:
+`.pptx` files. For semantic users, from your clone:
 
 ```bash
-uv tool install --editable ".[documents]" --force
+uv tool install --editable ".[semantic,documents]" --force
 ```
 
-From PyPI, use either:
+Use `".[documents]"` if you do not use semantic search. List every extra you
+use, because reinstalling replaces the tool's extras.
+
+From PyPI, semantic users can use either:
 
 ```bash
-pip install "chronicle-memory[documents]"
-uv tool install "chronicle-memory[documents]" --force
+pip install "chronicle-memory[semantic,documents]"
+uv tool install "chronicle-memory[semantic,documents]" --force
 ```
 
-`chronicle import <path>` imports document text as chunked memories, as do
-**Add project** and **Update all** in the dashboard. Unchanged files are not
-converted again: Chronicle checks the file's bytes hash and converter version.
+Use `"chronicle-memory[documents]"` if you do not use semantic search.
+
+`chronicle import <path>` and dashboard **Add project** import document text
+as chunked memories. Re-running `chronicle import <folder>` picks up edits;
+unchanged files are skipped quickly without converting them again: Chronicle
+checks the file's bytes hash and converter version.
 Without the extra, documents are skipped with one installation hint. The CLI
 prints `Scanned N files: X ingested, Y unchanged, Z skipped.` and reports each
 failed file as `Skipped <path>: <message>` on stderr; dashboard jobs log these

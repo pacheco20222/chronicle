@@ -62,7 +62,7 @@ def import_directory(
     """
     file_paths = _collect_files(path)
     available = documents.documents_available()
-    unavailable = sum(documents.is_document(path) for path in file_paths) if not available else 0
+    unavailable = sum(documents.is_document(file_path) for file_path in file_paths) if not available else 0
     if unavailable:
         print(
             f"Skipped {unavailable} PDF/Office files; install the documents extra: "

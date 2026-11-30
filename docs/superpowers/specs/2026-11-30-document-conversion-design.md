@@ -24,9 +24,10 @@ Owner picked A + B and MarkItDown as the converter.
 1. New optional extra `documents` (`pip install "chronicle-memory[documents]"`,
    `uv sync --extra documents`) pulling `markitdown[pdf,docx,xlsx,pptx]`.
 2. With the extra installed, `import_directory` (used by `chronicle import
-   <dir>`, dashboard **Add project**, **Update all**) also ingests `.pdf`,
+   <dir>` and dashboard **Add project**) also ingests `.pdf`,
    `.docx`, `.xlsx`, `.pptx` as chunked memories with the file as source, and
-   skips unchanged files without re-converting.
+   skips unchanged files quickly without re-converting. Re-running
+   `chronicle import <folder>` picks up edits.
 3. `chronicle import <single file>` accepts those types too.
 4. New MCP tool `memory_read_file` returns a file's text (md/txt directly,
    documents converted), paged by characters, only for files inside the
@@ -113,7 +114,9 @@ Single place that turns a local file into text.
   attempted.
 - Unchanged detection for documents: episode title uses the SHA-256 of the
   **file bytes** (`<name> sha256:<16 hex>`), checked **before** converting, so
-  Update all does not re-convert every PDF on every run. `.md`/`.txt` keep the
+  re-running `chronicle import <folder>` picks up edits and skips unchanged
+  files quickly without re-converting. Dashboard **Add project** uses the same
+  import path. `.md`/`.txt` keep the
   current text hash (no behavior change for existing memories).
 - A `DocumentError` for one file: print `Skipped <path>: <message>` to stderr,
   count it as not ingested, continue with the next file. Dashboard jobs get

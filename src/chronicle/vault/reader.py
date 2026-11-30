@@ -21,6 +21,8 @@ def _resolve_candidate(candidate: Path, project: str, roots: list[tuple[Path, st
     if any(part.startswith('.') or part in SKIP_DIRS for part in relative.parts):
         return None
     # Apply the walk rules to the supplied spelling as well as the symlink target.
+    # This conservative second check also refuses spellings through hidden or
+    # skipped directories even when they resolve elsewhere.
     if candidate.is_relative_to(root) and any(
         part.startswith('.') or part in SKIP_DIRS
         for part in candidate.relative_to(root).parts if part not in {'.', '..'}

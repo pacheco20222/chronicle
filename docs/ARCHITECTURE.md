@@ -97,6 +97,8 @@ call.
 - **`memory_get_document(slug, scope_path=None) -> dict | None`** — exact lookup by slug, no embedding call.
 - **`memory_get_latest(type, scope_path=None) -> dict | None`** — newest memory of that type by actual timestamp, no embedding call. Use for "what's the latest checkpoint" — `memory_search` ranks by semantic similarity to query text, not recency.
 - **`memory_get_by_source(source_id) -> list[dict]`** — every chunk belonging to one source, in order (see "Docs chunking").
+- **`memory_list_files(query=None, scope_path=None, limit=200) -> dict`** — lists files in the project's registered folders without requiring a vault.
+- **`memory_read_file(path, scope_path=None, offset=0, max_chars=20000) -> dict`** — reads project file text in pages; PDF/Office requires the `documents` extra.
 - **`memory_set_status(memory_id, status) -> dict`** — mark resolved/superseded/etc. without replacing the content.
 - **`memory_confirm(memory_id, confidence=1.0) -> dict`** — bump confidence on human confirmation.
 - **`memory_edit(memory_id, content) -> dict`** — in-place correction (typo/extraction slip); does **not** preserve history, does re-embed the vector. Use `memory_add(supersedes=...)` instead if the underlying claim actually changed.
@@ -110,7 +112,7 @@ call.
 - **`memory_scope_reparent(path, new_parent_path=None) -> dict`** — move a scope (and its descendants) under a different parent, or to root.
 - **`memory_dashboard_graph(project=None, cross_project=False, k=..., min_similarity=...) -> dict`** — the graph data behind the 3D dashboard: nodes, similarity edges, and the scope tree together.
 - **`memory_dashboard_snapshot() -> dict`** — a summary snapshot for the dashboard's control view.
-- **`memory_add_project(folder, name, type="note") -> dict`** — registers `folder` as project `name` and imports its `.md`/`.txt` files in the background (re-adding re-scans; unchanged files are skipped). Refused while another job runs.
+- **`memory_add_project(folder, name, type="note") -> dict`** — registers `folder` as project `name` and imports its `.md`/`.txt` files, plus PDF/Office with the `documents` extra, in the background (re-adding re-scans; unchanged files are skipped). Refused while another job runs.
 - **`memory_list_folders(path=None) -> dict`** — visible sub-folders of `path` (home when omitted) plus its parent; backs the dashboard's folder picker.
 - **`memory_refresh_all() -> dict`** — re-embeds every project's memories in the background (semantic search only). Returns the running job if one is already going.
 - **`memory_refresh_status() -> dict`** — progress of the current/last background job: `status`, `label`, `done`, `total`, `error`.
@@ -144,7 +146,8 @@ paragraph breaks, grouping consecutive paragraphs up to ~24000 characters
 each memory's `chunk_index` recording its position; `memory_get_by_source`
 fetches every chunk of a source in order, and a search hit on one chunk
 bundles neighboring chunks as context instead of returning it with nothing
-around it. Importing a directory recursively ingests `.md`/`.txt` files, one
+around it. Importing a directory recursively ingests `.md`/`.txt` files, plus
+PDF/Office with the `documents` extra, one
 memory (or chunk set) per file, idempotent via a full-content SHA256 hash
 embedded in the Episode title — unchanged files are skipped on rescan,
 changed files supersede the prior memory for that path.
