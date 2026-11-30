@@ -108,7 +108,8 @@ interactive use. Alternatively, `chronicle setup --global` writes
 `chronicle setup copilot --project NAME` from the repo; it writes the same
 `.mcp.json` and `.claude/settings.json` recall hook as Claude Code.
 Restart Copilot or run `/mcp` after setup. The app (`copilot app`) uses
-the same install. See [Copilot setup](docs/INSTALL.md#github-copilot-cli-and-app).
+the same install. Full guide, including PDF/Office documents, a test
+checklist and troubleshooting: [docs/COPILOT.md](docs/COPILOT.md).
 
 ## Alternative: per-project Claude Code plugin
 

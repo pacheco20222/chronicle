@@ -565,6 +565,9 @@ the global Copilot hook runs recall twice under Copilot; use one or the other.
 After setup, restart Copilot or run `/mcp`. The GitHub Copilot app uses the
 same install; launch it with `copilot app`.
 
+Step-by-step guide with a test checklist and troubleshooting:
+[COPILOT.md](COPILOT.md).
+
 #### 7. Running `chronicle`'s other commands (import, graph, dashboard, scope)
 
 ##### Recommended: put `chronicle` on your PATH

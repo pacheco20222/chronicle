@@ -14,8 +14,8 @@
 
 Qdrant is the only always-on background process, and it's a derived index —
 deleting and rebuilding it from SQLite loses nothing durable. The MCP server
-itself is spawned as a subprocess per session by Claude Code, Cursor, or
-Codex; it is not a daemon. `Database.__init__` runs Alembic migrations
+itself is spawned as a subprocess per session by Claude Code, Cursor,
+Codex, or GitHub Copilot; it is not a daemon. `Database.__init__` runs Alembic migrations
 programmatically (not `create_all`), so a brand-new SQLite file always gets
 its FTS5 virtual tables and triggers provisioned, not just its plain tables.
 
