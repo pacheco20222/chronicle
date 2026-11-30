@@ -443,6 +443,26 @@ def test_single_file_import_of_document_uses_episode(tmp_path, service, document
     document_converter.assert_called_once_with(pdf)
 
 
+def test_relative_document_import_is_unchanged_on_directory_rescan(
+    tmp_path, service, document_converter, monkeypatch
+):
+    folder = tmp_path / "documents"
+    folder.mkdir()
+    pdf = folder / "terms.pdf"
+    pdf.write_bytes(b"document")
+    monkeypatch.chdir(tmp_path)
+
+    import_cli.main(["documents/terms.pdf", "--project", "p", "--type", "note"])
+
+    rows = service.repository.all("p")
+    assert rows
+    assert all(row.source_record.locator == str(pdf) for row in rows)
+    original_ids = {row.id for row in rows}
+
+    assert import_cli.import_directory(service, str(folder), "p", "note") == (1, 0, 1, 0)
+    assert {row.id for row in service.repository.all("p")} == original_ids
+
+
 def test_single_document_failure_exits_with_message(tmp_path, service, document_converter):
     pdf = tmp_path / "terms.pdf"
     pdf.write_bytes(b"corrupt")

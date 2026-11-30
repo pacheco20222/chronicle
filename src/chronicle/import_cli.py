@@ -143,7 +143,7 @@ def main(argv: list[str]) -> None:
 
     if documents.is_document(args.file):
         try:
-            ingested = _import_file(get_runtime(), args.file, args.project, args.type_)
+            ingested = _import_file(get_runtime(), os.path.abspath(args.file), args.project, args.type_)
         except documents.DocumentError as error:
             raise SystemExit(str(error)) from error
         print(f"Scanned 1 files: {int(ingested)} ingested, {int(not ingested)} unchanged, 0 skipped.")
