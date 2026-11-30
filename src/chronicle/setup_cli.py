@@ -11,7 +11,7 @@ from pathlib import Path
 
 from chronicle import registry
 
-AGENTS = ("claude-desktop", "claude-code", "cursor", "codex")
+AGENTS = ("claude-desktop", "claude-code", "cursor", "codex", "copilot")
 
 
 def _powershell_quote(value: str) -> str:
@@ -199,12 +199,14 @@ def _setup_agent(agent: str, project: str | None, dry_run: bool, hook: bool = Tr
         if not dry_run:
             print("Fully quit Claude Desktop (Cmd+Q / tray > Quit) and reopen it, then start a new chat.")
         return
-    if agent in ("claude-code", "cursor"):
-        path = _inside_cwd(Path.cwd() / (".mcp.json" if agent == "claude-code" else ".cursor/mcp.json"))
+    if agent in ("claude-code", "cursor", "copilot"):
+        path = _inside_cwd(Path.cwd() / (".cursor/mcp.json" if agent == "cursor" else ".mcp.json"))
         print(_merge_server(path, "chronicle", entry, dry_run))
-        if agent == "claude-code" and hook:
+        if agent in ("claude-code", "copilot") and hook:
             command = _recall_hook_command(project, install_dir)
             print(_merge_hook(_inside_cwd(Path.cwd() / ".claude" / "settings.json"), command, dry_run))
+        if agent == "copilot":
+            print("GitHub Copilot reads these Claude Code project files (.mcp.json, .claude/settings.json), so one setup serves both.")
         return
 
     # codex: one server entry for every project, then register this folder
@@ -234,7 +236,7 @@ def main(argv: list[str]) -> None:
     )
     parser.add_argument("--project", default=None)
     parser.add_argument("--global", dest="global_setup", action="store_true", help="set up every installed app at user level")
-    parser.add_argument("--no-hook", dest="hook", action="store_false", help="claude-code: skip the session-start recall hook")
+    parser.add_argument("--no-hook", dest="hook", action="store_false", help="claude-code/copilot: skip the session-start recall hook")
     parser.add_argument("--print", dest="dry_run", action="store_true", help="show what would be written; change nothing")
     args = parser.parse_args(argv)
 
@@ -313,6 +315,7 @@ def main(argv: list[str]) -> None:
     print(mcp_json)
     print("\nOptional — add this to your repo's .claude/settings.json to auto-load checkpoints and documents every session:\n")
     print(hook_json)
+    print("\nGitHub Copilot reads the same .mcp.json and .claude/settings.json. Run chronicle setup copilot --project NAME or chronicle setup --global.")
     print("\nFor Cursor, add the same block to your repo's .cursor/mcp.json instead (identical format, different file):\n")
     print(mcp_json)
     print(

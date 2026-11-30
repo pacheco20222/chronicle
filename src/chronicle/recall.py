@@ -1,4 +1,8 @@
+import json
+import os
+import sys
 from pathlib import Path
+from typing import TextIO
 
 from chronicle.console import use_utf8_output
 from chronicle.core.runtime import get_runtime
@@ -51,23 +55,49 @@ def overview_document(project: str) -> str | None:
     )
 
 
+def session_folder(stdin: TextIO) -> Path:
+    """Use the hook's session directory when stdin supplies a valid one."""
+    try:
+        if not stdin.isatty():
+            payload = json.loads(stdin.read(1024 * 1024))
+            cwd = payload.get("cwd") if isinstance(payload, dict) else None
+            if isinstance(cwd, str):
+                folder = Path(cwd)
+                if folder.is_absolute() and folder.is_dir():
+                    return folder
+    except (OSError, ValueError, RecursionError, AttributeError):
+        pass
+    return Path.cwd()
+
+
+def _print_recall(lines: list[str]) -> None:
+    if "COPILOT_HOOK_DIR" in os.environ:
+        print(json.dumps({"additionalContext": "\n".join(lines)} if lines else {}))
+    else:
+        for line in lines:
+            print(line)
+
+
 def main() -> None:
     use_utf8_output()
+    lines: list[str] = []
     try:
-        resolution = resolve(Path.cwd())
+        resolution = resolve(session_folder(sys.stdin))
     except Exception:
+        _print_recall(lines)
         return
     project = resolution.project
     if resolution.registered_now:
         notice = take_registration_notice()
         if notice is not None:
-            print(f"[Chronicle] {notice}")
+            lines.append(f"[Chronicle] {notice}")
     checkpoint = latest_checkpoint(project)
     if checkpoint:
-        print(checkpoint)
+        lines.append(checkpoint)
     overview = overview_document(project)
     if overview:
-        print(overview)
+        lines.append(overview)
+    _print_recall(lines)
 
 
 if __name__ == "__main__":
