@@ -199,6 +199,7 @@ def test_recall_prefers_stdin_cwd(tmp_path, monkeypatch, capsys, service):
     '{"cwd": "relative/dir"}', '{"cwd": 5}', '[1]', 'not json', '',
     '{"cwd": "<FILE>"}', '{}', '{"cwd": "<MISSING>"}',
     pytest.param(' ' * (1024 * 1024) + '{}', id="oversized"),
+    pytest.param('[' * 100000, id="deeply-nested"),
 ])
 def test_recall_rejects_bad_stdin_cwd(payload, tmp_path, monkeypatch, capsys, service):
     repo = git_repo(tmp_path / "dolphin")
@@ -210,6 +211,19 @@ def test_recall_rejects_bad_stdin_cwd(payload, tmp_path, monkeypatch, capsys, se
     monkeypatch.delenv("CHRONICLE_PROJECT", raising=False)
     monkeypatch.chdir(repo)
     monkeypatch.setattr("sys.stdin", io.StringIO(payload))
+
+    recall.main()
+
+    assert "dolphin checkpoint" in capsys.readouterr().out
+
+
+def test_recall_falls_back_when_stdin_is_none(tmp_path, monkeypatch, capsys, service):
+    repo = git_repo(tmp_path / "dolphin")
+    registry.register(repo, "dolphin")
+    service.add_memory([0.1] * 768, "dolphin checkpoint", "dolphin", "checkpoint")
+    monkeypatch.delenv("CHRONICLE_PROJECT", raising=False)
+    monkeypatch.chdir(repo)
+    monkeypatch.setattr("sys.stdin", None)
 
     recall.main()
 

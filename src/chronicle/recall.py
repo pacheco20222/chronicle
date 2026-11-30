@@ -65,7 +65,7 @@ def session_folder(stdin: TextIO) -> Path:
                 folder = Path(cwd)
                 if folder.is_absolute() and folder.is_dir():
                     return folder
-    except (OSError, ValueError):
+    except (OSError, ValueError, RecursionError, AttributeError):
         pass
     return Path.cwd()
 
@@ -80,7 +80,7 @@ def _print_recall(lines: list[str]) -> None:
 
 def main() -> None:
     use_utf8_output()
-    lines = []
+    lines: list[str] = []
     try:
         resolution = resolve(session_folder(sys.stdin))
     except Exception:

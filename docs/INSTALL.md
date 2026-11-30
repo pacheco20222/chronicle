@@ -521,6 +521,8 @@ chronicle setup copilot --project NAME
 
 This writes the same `.mcp.json` and `.claude/settings.json` recall hook as
 `chronicle setup claude-code --project NAME`; Copilot reads both files.
+Using a repo's per-project `.claude/settings.json` recall hook together with
+the global Copilot hook runs recall twice under Copilot; use one or the other.
 
 After setup, restart Copilot or run `/mcp`. The GitHub Copilot app uses the
 same install; launch it with `copilot app`.
