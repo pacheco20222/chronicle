@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 3.3.0 — 2026-11-30
 
 ### Fixed
 - Re-indexing and the dashboard no longer crawl on Windows. `chronicle reindex`
@@ -22,6 +22,15 @@
 - `chronicle vault add` / `remove` default to the current folder's project.
 - Windows test suite: symlink-, umask-, `tzset`- and filename-dependent tests
   skip where the platform cannot run them.
+- A project's core document saved under a slug other than the project name
+  (e.g. `core`) is now found by core lookups and the session-start hook, which
+  fall back to the project's newest visible `overview` document.
+- Add project no longer registers a folder and silently skips its import when
+  another job (e.g. the startup refresh) is running; it now refuses with
+  "another refresh is already running".
+- `chronicle vault set`, `vault status`, `vault sync` and the dashboard's vault
+  card now say when no project is mirrored yet and how to add one, instead of
+  leaving an empty vault with no explanation.
 
 ### Added
 - Optional `documents` extra for PDF and Office imports through `chronicle import`
@@ -62,14 +71,6 @@
   `memory_refresh_status`.
 - Importing a folder now skips `node_modules`, `dist`, `build`, `venv`,
   `site-packages` and `__pycache__`.
-
-### Fixed
-- A project's core document saved under a slug other than the project name
-  (e.g. `core`) is now found by core lookups and the session-start hook, which
-  fall back to the project's newest visible `overview` document.
-- Add project no longer registers a folder and silently skips its import when
-  another job (e.g. the startup refresh) is running; it now refuses with
-  "another refresh is already running".
 
 ### Security
 - Dependency upgrades for published advisories: pillow 13.0.0 (via fastembed

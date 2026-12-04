@@ -112,3 +112,25 @@ def test_add_defaults_to_the_current_folders_project(service, tmp_path, monkeypa
     with pytest.raises(SystemExit):
         invoke(monkeypatch, 'remove')
     assert 'registered project' in capsys.readouterr().err
+
+
+def test_set_and_empty_sync_point_to_vault_add(tmp_path, monkeypatch, capsys):
+    invoke(monkeypatch, 'set', str(tmp_path / 'vault'))
+    assert 'chronicle vault add' in capsys.readouterr().out
+    invoke(monkeypatch, 'sync')
+    assert 'chronicle vault add' in capsys.readouterr().out
+
+
+def test_status_says_when_no_project_is_mirrored(tmp_path, monkeypatch, capsys):
+    settings.set_vault_path(tmp_path / 'vault')
+    invoke(monkeypatch, 'status')
+    out = capsys.readouterr().out
+    assert 'Mirrored projects: none' in out
+    assert 'chronicle vault add' in out
+
+
+def test_set_with_a_mirrored_project_prints_no_hint(tmp_path, monkeypatch, capsys):
+    settings.set_vault_path(tmp_path / 'vault')
+    settings.add_project('demo')
+    invoke(monkeypatch, 'set', str(tmp_path / 'vault'))
+    assert 'chronicle vault add' not in capsys.readouterr().out

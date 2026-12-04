@@ -1,6 +1,6 @@
 {
   "name": "chronicle",
-  "version": "3.2.0",
+  "version": "3.3.0",
   "description": "Self-hosted, project-scoped memory MCP server for Claude Code, Codex, and GitHub Copilot. No cloud services, no paid APIs.",
   "author": {
     "name": "Jose Pacheco",
