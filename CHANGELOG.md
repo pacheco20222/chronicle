@@ -28,6 +28,9 @@
 - Add project no longer registers a folder and silently skips its import when
   another job (e.g. the startup refresh) is running; it now refuses with
   "another refresh is already running".
+- `chronicle vault set`, `vault status`, `vault sync` and the dashboard's vault
+  card now say when no project is mirrored yet and how to add one, instead of
+  leaving an empty vault with no explanation.
 
 ### Added
 - Optional `documents` extra for PDF and Office imports through `chronicle import`
