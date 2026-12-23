@@ -1,3 +1,5 @@
+from threading import Lock
+
 from chronicle import config
 from chronicle.core.lazy_index import LazyVectorIndex
 from chronicle.core.null_index import NullVectorIndex
@@ -8,6 +10,7 @@ from chronicle.storage.database import Database
 
 
 _runtime: MemoryService | None = None
+_runtime_lock = Lock()
 
 
 def _connect_qdrant() -> VectorIndex:
@@ -35,9 +38,10 @@ def create_runtime(vector_index: VectorIndex | None = None, database: Database |
 
 def get_runtime() -> MemoryService:
     global _runtime
-    if _runtime is None:
-        _runtime = create_runtime()
-    return _runtime
+    with _runtime_lock:
+        if _runtime is None:
+            _runtime = create_runtime()
+        return _runtime
 
 
 def reset_runtime() -> None:
