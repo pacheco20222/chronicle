@@ -82,6 +82,14 @@ def test_a_database_can_be_opened_from_several_threads_at_once(tmp_path):
     assert len(_at_once(lambda: Database(url))) == 8
 
 
+def test_simultaneous_first_saves_create_a_project_once(tmp_path):
+    repository = MemoryRepository(Database(f"sqlite:///{tmp_path / 'scopes.db'}"))
+    for name in ("one", "two", "three", "four", "five"):
+        scopes = _at_once(lambda: repository.get_or_create_scope(f"{name}/child"))
+        assert len({scope.id for scope in scopes}) == 1
+    assert len(repository.list_scopes()) == 10
+
+
 def test_lazy_index_retries_after_a_failed_connection():
     attempts = iter([_unreachable, FakeVectorIndex])
     index = LazyVectorIndex(lambda: next(attempts)())
