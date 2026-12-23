@@ -2,6 +2,7 @@
 
 import time
 from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
 
 import pytest
 
@@ -56,6 +57,29 @@ def test_simultaneous_first_calls_share_one_connection():
 
     assert results == [set()] * 8
     assert connections == [1]
+
+
+def _at_once(call, count=8):
+    """Run `call` from `count` threads that all start together."""
+    gate = Barrier(count)
+
+    def run(_):
+        gate.wait()
+        return call()
+
+    with ThreadPoolExecutor(max_workers=count) as pool:
+        return list(pool.map(run, range(count)))
+
+
+def test_simultaneous_first_calls_share_one_runtime(monkeypatch):
+    # FastMCP runs tool calls in threads, so a client's first calls can overlap.
+    monkeypatch.setattr(runtime, "_runtime", None)
+    assert len({id(service) for service in _at_once(runtime.get_runtime)}) == 1
+
+
+def test_a_database_can_be_opened_from_several_threads_at_once(tmp_path):
+    url = f"sqlite:///{tmp_path / 'threads.db'}"
+    assert len(_at_once(lambda: Database(url))) == 8
 
 
 def test_lazy_index_retries_after_a_failed_connection():
