@@ -1,6 +1,6 @@
 # chronicle-cli: design
 
-Date: 2026-12-22. Status: draft, awaiting owner approval.
+Date: 2026-12-22. Status: approved 2026-12-22.
 
 ## Why
 
@@ -44,7 +44,8 @@ chronicle-cli latest TYPE              newest memory of a type, full text
 chronicle-cli add TYPE [--file F] [--source S] [--replaces ID]
 chronicle-cli edit ID [--file F]       typo and formatting fixes only
 chronicle-cli status ID STATUS         active, resolved, deleted, wrong...
-chronicle-cli doc get|set NAME [--type T] [--file F]
+chronicle-cli doc get NAME
+chronicle-cli doc set NAME --type T [--file F]
 chronicle-cli files [QUERY]            documents in the project folder
 chronicle-cli read PATH [--offset N] [--max-chars N]
 chronicle-cli scopes

@@ -236,9 +236,19 @@ def main(argv: list[str]) -> None:
     )
     parser.add_argument("--project", default=None)
     parser.add_argument("--global", dest="global_setup", action="store_true", help="set up every installed app at user level")
+    parser.add_argument("--cli", action="store_true", help="teach AGENT the chronicle-cli command instead of adding the MCP server")
     parser.add_argument("--no-hook", dest="hook", action="store_false", help="claude-code/copilot: skip the session-start recall hook")
     parser.add_argument("--print", dest="dry_run", action="store_true", help="show what would be written; change nothing")
     args = parser.parse_args(argv)
+
+    if args.cli:
+        if args.agent is None or args.global_setup or args.project is not None:
+            parser.error("--cli needs an agent, and cannot be combined with --global or --project")
+        from chronicle.setup_agent_cli import setup_agent_cli
+
+        for line in setup_agent_cli(args.agent, args.dry_run, args.hook):
+            print(line)
+        return
 
     if args.global_setup:
         if args.agent is not None or args.project is not None:

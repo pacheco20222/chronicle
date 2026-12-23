@@ -11,6 +11,7 @@ another repo's memory by accident.
 ## What it does
 
 - **`memory_add` / `memory_search`** — write and recall memories, hard-scoped to the current project.
+- **`chronicle-cli`** — the same memories for AI agents that have a shell, with short output to save tokens: `chronicle-cli search "deploy"`, then `chronicle-cli get ID`. See [docs/INSTALL.md](docs/INSTALL.md#agents-with-a-shell-chronicle-cli).
 - **Checkpoint/resume** — say "checkpoint this" before a long session ends; it's recalled automatically the next time you start one.
 - **Named documents** — a project overview or running dev log that updates in place instead of piling up, also auto-loaded every session.
 - **Hierarchical scopes** — group related projects under a shared parent (e.g. `personal_projects/heliofi/heliofi_backend`) with `memory_list_scopes`/`memory_scope_reparent`, or `chronicle scope create/list/move` from a terminal — see [docs/INSTALL.md § Organizing projects](docs/INSTALL.md#organizing-projects-into-cores-and-sub-cores) for the exact commands to build one and connect existing projects to it. Reorganizing is always something you ask for, never automatic — a project's own memories stay keyed to it regardless of where it's filed in the tree.
@@ -332,6 +333,7 @@ Git Bash (including the older mintty window).
 | `chronicle stop` | Stop a `--background` dashboard |
 | `chronicle register NAME` | Register the current folder as a project (`--force` to re-register under a new name) |
 | `chronicle setup AGENT --project NAME` | Write the MCP config for `claude-desktop`, `claude-code`, `cursor` or `codex` (`--print` to preview) |
+| `chronicle setup AGENT --cli` | Teach the agent `chronicle-cli` instead of adding the MCP server |
 | `chronicle update` | Switch the clone to `main`, pull the latest, sync dependencies, rebuild the dashboard, and (with semantic search on) refresh every project's similarity index |
 | `chronicle <command> --help` | Every option for one command |
 

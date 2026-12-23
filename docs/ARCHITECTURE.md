@@ -9,6 +9,8 @@
 | Semantic retrieval | [Qdrant](https://qdrant.tech/) (Docker), behind a `VectorIndex` protocol | Vector similarity only — a derived index, not the source of truth |
 | Embeddings | `nomic-embed-text-v1.5` via [fastembed](https://github.com/qdrant/fastembed) | Local, free, CPU-only, no external API call, no background service |
 | Application/core | `MemoryRepository` + `MemoryService` (`src/chronicle/core/`) | All business logic lives here; FastMCP and the CLI are thin wrappers over it |
+| Client operations | `src/chronicle/application.py` | Project resolution, validation, embedding and lookup rules shared by the MCP tools and `chronicle-cli`, so both give the same results |
+| Agent CLI | `chronicle-cli` (`agent_cli.py`, `agent_format.py`) | Short output for agents with a shell; never imports the MCP stack, so it starts fast |
 | MCP server | [FastMCP](https://gofastmcp.com/) (Python), stdio transport | No network exposure, low boilerplate |
 | Dashboard | React 19 + Vite + @react-three/fiber, served via FastAPI | Local-only 3D memory/scope explorer, `chronicle dashboard start` |
 

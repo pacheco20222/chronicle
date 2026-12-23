@@ -29,10 +29,10 @@
 
 ## Tasks
 
-- [ ] **1. Shared operations.** Create `src/chronicle/application.py` and `src/chronicle/saved_text.py`; modify `server.py`, `vault/tools.py`, `recall.py`, `services.py`, `core/service.py`, `core/repository.py`; test `tests/test_application.py`.
+- [x] **1. Shared operations.** Create `src/chronicle/application.py` and `src/chronicle/saved_text.py`; modify `server.py`, `vault/tools.py`, `recall.py`, `services.py`, `core/service.py`, `core/repository.py`; test `tests/test_application.py`.
   Produces: `current_project`, `add_memory`, `edit_memory`, `search`, `search_all_projects`, `set_document`, `get_document`, `get_latest`, `find_memory`, `list_files`, `read_file`, `saved_text.quote`, `services.is_connection_failure`, `repository.query_words`.
   Proof: existing server tests pass unchanged; keyword search works with an index that raises.
-- [ ] **2. Commands and output.** Create `agent_cli.py`, `agent_format.py`, the `chronicle-cli` script entry; test `tests/test_agent_cli.py` covering every command, the constraints and the review focus.
-- [ ] **3. Agent setup.** Create `setup_agent_cli.py` and `agent_skill/SKILL.md`; add `chronicle setup AGENT --cli`; test `tests/test_setup_agent_cli.py`: skill installed, hook kept, MCP config unchanged, dry run writes nothing.
-- [ ] **4. Whole-project fit.** Wheel smoke test runs the installed command; Windows CI runs the new tests; README, INSTALL, ARCHITECTURE and CHANGELOG updated.
+- [x] **2. Commands and output.** Create `agent_cli.py`, `agent_format.py`, the `chronicle-cli` script entry; test `tests/test_agent_cli.py` covering every command, the constraints and the review focus.
+- [x] **3. Agent setup.** Create `setup_agent_cli.py` and `agent_skill/SKILL.md`; add `chronicle setup AGENT --cli`; test `tests/test_setup_agent_cli.py`: skill installed, hook kept, MCP config unchanged, dry run writes nothing.
+- [x] **4. Whole-project fit.** Wheel smoke test runs the installed command; Windows CI runs the new tests; README, INSTALL, ARCHITECTURE and CHANGELOG updated.
 - [ ] **5. Proof.** Full suite, CI on Linux, macOS and Windows, then tokens and time measured against MCP on a copy of real data.

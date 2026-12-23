@@ -15,6 +15,8 @@ Everyday:
                                     write the MCP config for AGENT, one of
                                     claude-desktop, claude-code, cursor, codex
   setup [--project NAME]            print the config for every agent instead
+  setup AGENT --cli                 teach AGENT the chronicle-cli command
+                                    instead of adding the MCP server
   update                            update this chronicle clone to the latest main
                                     (and refresh every project's similarity index)
 
@@ -52,6 +54,8 @@ Server:
   serve                             run the MCP server over stdio (what MCP
                                     clients launch; plain `chronicle` does the
                                     same when not run from a terminal)
+
+AI agents read and save memories with `chronicle-cli`, or through MCP.
 
 Memory types: architecture, bug, checkpoint, decision, note, overview, todo
 

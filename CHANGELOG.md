@@ -29,6 +29,11 @@
   skip where the platform cannot run them.
 
 ### Added
+- `chronicle-cli`: memories for AI agents that have a shell, with short output.
+  Search prints an ID, title and preview per result, and `chronicle-cli get ID`
+  prints the full text. `chronicle setup claude-code --cli` installs a skill that
+  teaches it instead of adding the MCP server. MCP tools are unchanged. See
+  docs/INSTALL.md.
 - Optional `documents` extra for PDF and Office imports through `chronicle import`
   and dashboard Add project. Re-running `chronicle import <folder>` picks up
   edits and skips unchanged files quickly, with per-file skip messages;
