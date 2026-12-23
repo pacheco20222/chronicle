@@ -1,0 +1,90 @@
+"""Starting Chronicle must not wait on Qdrant, and must not half-save when it is down."""
+
+import pytest
+
+from chronicle import config
+from chronicle.core import qdrant_index, runtime
+from chronicle.core.lazy_index import LazyVectorIndex
+from chronicle.core.repository import MemoryRepository
+from chronicle.core.service import MemoryService
+from chronicle.storage.database import Database
+
+from fake_vector import FakeVectorIndex
+
+
+def _unreachable():
+    raise ConnectionError("Qdrant is down")
+
+
+def test_reading_memories_never_connects_to_qdrant(tmp_path, monkeypatch):
+    monkeypatch.setattr(qdrant_index, "QdrantVectorIndex", _unreachable)
+
+    service = runtime.create_runtime(database=Database(f"sqlite:///{tmp_path / 'lazy.db'}"))
+
+    assert service.get_latest("chronicle-test", "checkpoint") is None
+    assert service.list_scopes() == []
+
+
+def test_lazy_index_connects_once_on_first_use():
+    connections = []
+
+    def connect():
+        connections.append(1)
+        return FakeVectorIndex()
+
+    index = LazyVectorIndex(connect)
+    assert connections == []
+    index.upsert("a", [1.0], {"project": "p", "type": "note"})
+    assert index.ids("p") == {"a"}
+    assert connections == [1]
+
+
+def test_lazy_index_retries_after_a_failed_connection():
+    attempts = iter([_unreachable, FakeVectorIndex])
+    index = LazyVectorIndex(lambda: next(attempts)())
+
+    with pytest.raises(ConnectionError):
+        index.ids()
+    assert index.ids() == set()
+
+
+def test_nothing_is_written_when_qdrant_is_down(tmp_path):
+    repository = MemoryRepository(Database(f"sqlite:///{tmp_path / 'down.db'}"))
+    working = MemoryService(repository, FakeVectorIndex())
+    memory_id = working.add_memory([1.0], "original", "p", "note")
+    service = MemoryService(repository, LazyVectorIndex(_unreachable))
+
+    with pytest.raises(ConnectionError):
+        service.add_memory([1.0], "lost", "p", "note")
+    with pytest.raises(ConnectionError):
+        service.set_document([1.0], "lost", "p", "overview", "overview")
+    with pytest.raises(ConnectionError):
+        service.edit_memory(memory_id, "changed", [1.0])
+
+    assert [row.content for row in repository.all()] == ["original"]
+
+
+class _Client:
+    def __init__(self, exists):
+        self.exists = exists
+        self.indexed = []
+
+    def collection_exists(self, name):
+        return self.exists
+
+    def create_collection(self, **kwargs):
+        self.exists = True
+
+    def create_payload_index(self, collection_name, field_name, field_schema):
+        self.indexed.append(field_name)
+
+
+@pytest.mark.parametrize(("exists", "indexed"), [(True, []), (False, ["project", "type"])])
+def test_payload_indexes_are_only_built_with_a_new_collection(exists, indexed):
+    client = _Client(exists)
+    qdrant_index.QdrantVectorIndex(client=client, collection="c")
+    assert client.indexed == indexed
+
+
+def test_default_qdrant_url_skips_the_slow_windows_localhost_lookup():
+    assert config.DEFAULT_QDRANT_URL == "http://127.0.0.1:6333"

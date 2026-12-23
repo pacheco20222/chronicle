@@ -5,7 +5,10 @@ from pathlib import Path
 
 from chronicle import project_resolution
 
-QDRANT_URL = os.environ.get("CHRONICLE_QDRANT_URL", "http://localhost:6333")
+# Not "localhost": Windows tries IPv6 first, and Docker only listens on IPv4,
+# which costs about 2 seconds per connection.
+DEFAULT_QDRANT_URL = "http://127.0.0.1:6333"
+QDRANT_URL = os.environ.get("CHRONICLE_QDRANT_URL", DEFAULT_QDRANT_URL)
 SQLITE_PATH = Path(os.environ.get("CHRONICLE_SQLITE_PATH", Path.home() / ".chronicle" / "chronicle.db")).expanduser()
 CONFIG_PATH = Path(os.environ.get("CHRONICLE_CONFIG_PATH", Path.home() / ".chronicle" / "config.json")).expanduser()
 EMBED_MODEL = "nomic-ai/nomic-embed-text-v1.5"

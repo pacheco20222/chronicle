@@ -32,7 +32,7 @@ def _chunk_text(text: str, max_chars: int = 24000) -> list[str]:
 
 
 # Folders full of third-party or generated text, never a project's own notes.
-SKIP_DIRS = {"node_modules", "__pycache__", "site-packages", "venv", "dist", "build"}
+SKIP_DIRS = {"node_modules", "__pycache__", "site-packages", "venv", "dist", "build", "graphify-out"}
 
 
 def _collect_files(path: str) -> list[str]:

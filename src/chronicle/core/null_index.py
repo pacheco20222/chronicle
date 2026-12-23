@@ -9,6 +9,9 @@ class NullVectorIndex:
 
     stores_vectors = False
 
+    def connect(self) -> None:
+        return None
+
     def upsert(self, id: str, vector: Sequence[float], metadata: Mapping[str, str]) -> None:
         return None
 
