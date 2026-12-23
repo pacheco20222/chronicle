@@ -194,13 +194,15 @@ class MemoryService:
         include_linked: bool = False,
     ) -> list[dict]:
         pool = max(k * 4, HYBRID_POOL)
-        vector_hits = self.vector_index.search(
-            vector,
-            project,
-            pool,
-            {"type": type_} if type_ is not None else None,
-        )
-        ranked_lists = [[hit.id for hit in vector_hits]]
+        ranked_lists = []
+        if vector:  # empty for a keyword-only search, which must not touch the index
+            vector_hits = self.vector_index.search(
+                vector,
+                project,
+                pool,
+                {"type": type_} if type_ is not None else None,
+            )
+            ranked_lists.append([hit.id for hit in vector_hits])
         if query_text and query_text.strip():
             lexical_rows = self.repository.lexical(project, query_text, type_, pool, include_superseded)
             ranked_lists.append([row.id for row in lexical_rows])
@@ -305,6 +307,9 @@ class MemoryService:
             # overview document saved under another slug (e.g. "core").
             row = self.repository.latest_overview_document(project)
         return self._serialize(row) if row else None
+
+    def find_by_id_prefix(self, id_prefix: str, project: str | None, limit: int) -> list[dict]:
+        return [self._serialize(row) for row in self.repository.find_by_id_prefix(id_prefix, project, limit)]
 
     def get_by_source(self, source_id: str) -> list[dict]:
         return [self._serialize(row) for row in self.repository.get_by_source(source_id)]
