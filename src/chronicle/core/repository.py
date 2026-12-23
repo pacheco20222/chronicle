@@ -4,6 +4,7 @@ from datetime import datetime
 import uuid
 
 from sqlalchemy import Select, String, Text, column, func, select, table, text, update
+from sqlalchemy.dialects.sqlite import insert
 
 from chronicle.storage.database import Database
 from chronicle.storage.models import Episode, Memory, Scope, Source, utc_now
@@ -411,16 +412,16 @@ class MemoryRepository:
             scope_row = None
             for segment in segments:
                 current_path = f"{current_path}/{segment}" if current_path else segment
-                scope_row = session.scalar(select(Scope).where(Scope.path == current_path))
+                find_scope = select(Scope).where(Scope.path == current_path)
+                scope_row = session.scalar(find_scope)
                 if scope_row is None:
-                    scope_row = Scope(
-                        id=str(uuid.uuid4()),
-                        name=segment,
-                        parent_id=parent_id,
-                        path=current_path,
+                    # Another thread or process may create it first; use theirs then.
+                    session.execute(
+                        insert(Scope)
+                        .values(id=str(uuid.uuid4()), name=segment, parent_id=parent_id, path=current_path)
+                        .on_conflict_do_nothing(index_elements=["path"])
                     )
-                    session.add(scope_row)
-                    session.flush()
+                    scope_row = session.scalars(find_scope).one()
                 parent_id = scope_row.id
             session.commit()
             return scope_row

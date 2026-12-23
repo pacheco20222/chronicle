@@ -8,7 +8,8 @@
   `localhost`, which cost about 2 seconds per connection on Windows. Checkpoint
   recall at session start no longer needs Qdrant or overruns its 10s limit.
 - Several memory calls arriving at once right after the MCP server starts no
-  longer fail with errors like `KeyError: 'config'`.
+  longer fail with errors like `KeyError: 'config'`, also when they are the
+  first saves in a new project.
 - Imports and the vault file list skip `graphify-out` folders.
 - Re-indexing and the dashboard no longer crawl on Windows. `chronicle reindex`
   (and Update all, dashboard start) now embeds only memories missing from the
