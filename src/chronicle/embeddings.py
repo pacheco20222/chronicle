@@ -54,10 +54,11 @@ def embed_text(text: str) -> list[float]:
                 require_semantic_deps()
                 from fastembed import TextEmbedding
 
+                # Loads the model here, inside the lock: with lazy_load, calls that
+                # overlap would each load their own copy after it.
                 _model = TextEmbedding(
                     model_name=config.EMBED_MODEL,
                     cache_dir=str(Path.home() / ".chronicle" / "models"),
-                    lazy_load=True,
                     threads=min(os.cpu_count() or 1, _MAX_THREADS),
                 )
 
