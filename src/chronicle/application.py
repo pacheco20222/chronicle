@@ -129,6 +129,7 @@ def set_document(
     scope_path: str | None = None,
 ) -> dict:
     if scope_path:
+        service.vector_index.connect()  # fail before creating the scope
         project = service.repository.get_or_create_scope(scope_path).path
     else:
         project = config.get_project()

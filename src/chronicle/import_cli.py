@@ -110,6 +110,7 @@ def _import_file(service, file_path: str, project: str, type_: str) -> bool:
         return False
     if content is None:
         content = documents.read_document_text(path)
+    service.vector_index.connect()  # fail before hiding the old chunks
     for old in active_chunks:
         service.set_status(old.id, "superseded")
     episode = service.repository.create_episode(project=project, locator=file_path, title=episode_title)
