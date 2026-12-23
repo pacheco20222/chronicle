@@ -322,6 +322,7 @@ def memory_set_document(
     scope_path: str | None = None,
 ) -> dict:
     if scope_path:
+        _get_service().vector_index.connect()  # fail before creating the scope
         project = _get_service().repository.get_or_create_scope(scope_path).path
     else:
         project = config.get_project()

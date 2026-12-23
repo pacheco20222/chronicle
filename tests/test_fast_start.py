@@ -5,13 +5,15 @@ from concurrent.futures import ThreadPoolExecutor
 from threading import Barrier
 
 import pytest
+from sqlalchemy import select
 
-from chronicle import config, project_resolution, registry
+from chronicle import config, embeddings, import_cli, project_resolution, registry, server
 from chronicle.core import qdrant_index, runtime
 from chronicle.core.lazy_index import LazyVectorIndex
 from chronicle.core.repository import MemoryRepository
 from chronicle.core.service import MemoryService
 from chronicle.storage.database import Database
+from chronicle.storage.models import Episode
 
 from conftest import git_repo
 from fake_vector import FakeVectorIndex
@@ -139,6 +141,33 @@ def test_nothing_is_written_when_qdrant_is_down(tmp_path):
         service.edit_memory(memory_id, "changed", [1.0])
 
     assert [row.content for row in repository.all()] == ["original"]
+
+
+def test_reimporting_a_changed_file_keeps_the_old_memory_when_qdrant_is_down(tmp_path, service, monkeypatch):
+    monkeypatch.setattr(embeddings, "embed_text", lambda text: [1.0])
+    note = tmp_path / "notes" / "plan.md"
+    note.parent.mkdir()
+    note.write_text("version one")
+    import_cli.import_directory(service, str(note.parent), "p", "note")
+    note.write_text("version two")
+    service.vector_index = LazyVectorIndex(_unreachable)
+
+    with pytest.raises(ConnectionError):
+        import_cli.import_directory(service, str(note.parent), "p", "note")
+
+    assert [(row.content, row.status) for row in service.repository.all()] == [("version one", "active")]
+    with service.repository.session_factory() as session:
+        assert len(session.scalars(select(Episode)).all()) == 1
+
+
+def test_saving_a_document_to_a_new_scope_leaves_no_scope_when_qdrant_is_down(service, monkeypatch):
+    monkeypatch.setattr(embeddings, "embed_text", lambda text: [1.0])
+    service.vector_index = LazyVectorIndex(_unreachable)
+
+    with pytest.raises(ConnectionError):
+        server.memory_set_document(slug="work", content="lost", type="overview", scope_path="ghost/scope")
+
+    assert service.list_scopes() == []
 
 
 class _Client:
