@@ -3,7 +3,7 @@
 import shutil
 from pathlib import Path
 
-from chronicle import setup_cli
+from chronicle import config, setup_cli
 
 _SKILL = Path(__file__).resolve().parent / "agent_skill" / "SKILL.md"
 
@@ -26,18 +26,33 @@ def _install_skill(path: Path, dry_run: bool) -> str:
     return f"Wrote the chronicle-cli skill to {path}."
 
 
+def _reinstall_command() -> str:
+    """Keeps the semantic extra: without it, a semantic-enabled setup stops working."""
+    extra = "[semantic]" if config.semantic_enabled() else ""
+    if setup_cli._is_clone(Path(setup_cli.__file__).resolve().parents[2]):
+        return f'`uv tool install --editable ".{extra}" --force` in your clone'
+    return f'`uv tool install "chronicle-memory{extra}" --force`'
+
+
+def _has_chronicle(settings: object) -> bool:
+    servers = settings.get("mcpServers") if isinstance(settings, dict) else None
+    entry = servers.get("chronicle") if isinstance(servers, dict) else None
+    # Chronicle's own repo ships a .mcp.json for its plugin; that isn't a setup.
+    return entry is not None and "CLAUDE_PLUGIN_ROOT" not in str(entry)
+
+
 def _mcp_notes(home: Path) -> list[str]:
     """Where Chronicle MCP is still configured; it is never removed for the user."""
-    notes = []
-    places = (
-        (home / ".claude.json", "claude mcp remove --scope user chronicle"),
-        (Path.cwd() / ".mcp.json", "claude mcp remove --scope project chronicle"),
-    )
-    for path, command in places:
-        servers = setup_cli._read_json(path).get("mcpServers")
-        if isinstance(servers, dict) and "chronicle" in servers:
-            notes.append(f"Chronicle MCP is still configured in {path}. To stop paying for both, run: {command}")
-    return notes
+    user = setup_cli._read_json(home / ".claude.json")
+    folders = user.get("projects")
+    local = folders.get(Path.cwd().as_posix()) if isinstance(folders, dict) else None
+    scopes = {"user": user, "local": local, "project": setup_cli._read_json(Path.cwd() / ".mcp.json")}
+    notes = [
+        f"Chronicle MCP is still set up here ({scope} scope). To stop paying for both, run: "
+        f"claude mcp remove --scope {scope} chronicle"
+        for scope, settings in scopes.items() if _has_chronicle(settings)
+    ]
+    return notes + ["Check with /mcp in Claude Code that Chronicle MCP is off; a plugin can also add it."]
 
 
 def setup_agent_cli(agent: str, dry_run: bool, hook: bool) -> list[str]:
@@ -45,9 +60,8 @@ def setup_agent_cli(agent: str, dry_run: bool, hook: bool) -> list[str]:
         raise SystemExit("chronicle setup: Claude Desktop has no shell, so it needs MCP. Run it without --cli.")
     if shutil.which("chronicle-cli") is None:
         raise SystemExit(
-            "chronicle setup: chronicle-cli is not on PATH; nothing was changed. Reinstall Chronicle "
-            "first: `uv tool install --editable . --force` in your clone, or "
-            "`uv tool upgrade chronicle-memory`."
+            "chronicle setup: chronicle-cli is not on PATH; nothing was changed. "
+            f"Reinstall Chronicle first: {_reinstall_command()}."
         )
     if agent != "claude-code":
         return [f"Paste this into the instructions file {agent} reads (for example AGENTS.md):", "", _instructions()]

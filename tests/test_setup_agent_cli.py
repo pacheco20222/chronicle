@@ -42,6 +42,30 @@ def test_print_and_no_hook_are_honored(home):
     assert _skill(home).is_file() and not (home / ".claude" / "settings.json").exists()
 
 
+def test_mcp_is_found_in_every_scope_but_not_in_the_plugin_config(home, tmp_path, capsys):
+    server = {"mcpServers": {"chronicle": {"command": "chronicle"}}}
+    (home / ".claude.json").write_text(json.dumps({"projects": {tmp_path.as_posix(): server}}), encoding="utf-8")
+    plugin = {"mcpServers": {"chronicle": {"args": ["--project", "${CLAUDE_PLUGIN_ROOT}"]}}}
+    (tmp_path / ".mcp.json").write_text(json.dumps(plugin), encoding="utf-8")
+
+    setup_cli.main(["claude-code", "--cli"])
+    out = capsys.readouterr().out
+    assert "--scope local chronicle" in out and "--scope project" not in out
+
+    (tmp_path / ".mcp.json").write_text(json.dumps(server), encoding="utf-8")
+    setup_cli.main(["claude-code", "--cli"])
+    assert "--scope project chronicle" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(("semantic", "package"), [("1", '".[semantic]"'), ("0", '"."')])
+def test_the_reinstall_hint_keeps_the_semantic_extra(monkeypatch, semantic, package):
+    monkeypatch.setenv("CHRONICLE_SEMANTIC", semantic)
+    monkeypatch.setattr(shutil, "which", lambda name: None)
+    with pytest.raises(SystemExit, match="not on PATH") as caught:
+        setup_cli.main(["claude-code", "--cli"])
+    assert package in str(caught.value)
+
+
 def test_an_edited_skill_is_backed_up(home):
     _skill(home).parent.mkdir(parents=True)
     _skill(home).write_text("mine", encoding="utf-8")
