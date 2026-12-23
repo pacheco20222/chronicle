@@ -10,6 +10,8 @@
 - Several memory calls arriving at once right after the MCP server starts no
   longer fail with errors like `KeyError: 'config'`, also when they are the
   first calls in a new project.
+- Semantic calls arriving at once right after a start load the model once, not
+  once per call (8 calls: 16s and 2.8GB before).
 - Imports and the vault file list skip `graphify-out` folders.
 - Re-indexing and the dashboard no longer crawl on Windows. `chronicle reindex`
   (and Update all, dashboard start) now embeds only memories missing from the
