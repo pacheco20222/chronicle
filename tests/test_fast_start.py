@@ -6,13 +6,14 @@ from threading import Barrier
 
 import pytest
 
-from chronicle import config
+from chronicle import config, project_resolution, registry
 from chronicle.core import qdrant_index, runtime
 from chronicle.core.lazy_index import LazyVectorIndex
 from chronicle.core.repository import MemoryRepository
 from chronicle.core.service import MemoryService
 from chronicle.storage.database import Database
 
+from conftest import git_repo
 from fake_vector import FakeVectorIndex
 
 
@@ -88,6 +89,31 @@ def test_simultaneous_first_saves_create_a_project_once(tmp_path):
         scopes = _at_once(lambda: repository.get_or_create_scope(f"{name}/child"))
         assert len({scope.id for scope in scopes}) == 1
     assert len(repository.list_scopes()) == 10
+
+
+def test_simultaneous_first_saves_in_a_new_repo_all_register_it(tmp_path, monkeypatch, service):
+    monkeypatch.delenv("CHRONICLE_PROJECT")
+
+    for name in ("one", "two", "three"):
+        repo = git_repo(tmp_path / name)
+
+        def save():
+            project = project_resolution.resolve(repo).project
+            return service.repository.get_or_create_scope(project).path
+
+        assert _at_once(save) == [name] * 8
+
+
+def test_a_repo_registered_by_another_process_meanwhile_is_accepted(tmp_path, monkeypatch):
+    monkeypatch.delenv("CHRONICLE_PROJECT")
+    repo = git_repo(tmp_path / "shared")
+
+    def other_process_registers_and_saves(self, name):
+        registry.register(repo, name)
+        return True
+
+    monkeypatch.setattr(MemoryRepository, "project_exists", other_process_registers_and_saves)
+    assert project_resolution.resolve(repo).project == "shared"
 
 
 def test_lazy_index_retries_after_a_failed_connection():
