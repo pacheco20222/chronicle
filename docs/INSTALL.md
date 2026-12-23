@@ -75,7 +75,8 @@ other extras you use). Then:
 Search is by keyword. `--semantic` also matches by meaning when semantic search
 is on, and takes a few seconds longer because each run loads the model. Every
 command stays in the current folder's project unless you pass `--project NAME`,
-or `--all-projects` for `search` and `get`.
+or `--all-projects` for `search` and `get`. Every command, with examples:
+[USAGE.md](USAGE.md#chronicle-cli-reference).
 
 ## Prerequisites
 
