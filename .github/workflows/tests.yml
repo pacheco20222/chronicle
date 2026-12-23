@@ -31,7 +31,9 @@ jobs:
         with:
           python-version: "3.12"
       - run: uv export --all-extras --format requirements-txt --no-hashes --no-emit-project -o requirements-audit.txt
-      - run: uvx pip-audit -r requirements-audit.txt --no-deps --disable-pip
+      # CVE-2026-137940: pillow crash in ImageMath, which neither Chronicle nor its
+      # dependencies use. No fixed pillow exists yet; drop this once one does.
+      - run: uvx pip-audit -r requirements-audit.txt --no-deps --disable-pip --ignore-vuln CVE-2026-137940
 
   wheel:
     runs-on: ubuntu-latest
