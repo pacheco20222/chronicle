@@ -1,5 +1,8 @@
 """Starting Chronicle must not wait on Qdrant, and must not half-save when it is down."""
 
+import time
+from concurrent.futures import ThreadPoolExecutor
+
 import pytest
 
 from chronicle import config
@@ -36,6 +39,22 @@ def test_lazy_index_connects_once_on_first_use():
     assert connections == []
     index.upsert("a", [1.0], {"project": "p", "type": "note"})
     assert index.ids("p") == {"a"}
+    assert connections == [1]
+
+
+def test_simultaneous_first_calls_share_one_connection():
+    connections = []
+
+    def connect():
+        connections.append(1)
+        time.sleep(0.05)  # hold the connection open so every caller overlaps
+        return FakeVectorIndex()
+
+    index = LazyVectorIndex(connect)
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        results = list(pool.map(lambda _: index.ids(), range(8)))
+
+    assert results == [set()] * 8
     assert connections == [1]
 
 
