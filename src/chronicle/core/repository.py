@@ -114,7 +114,11 @@ class MemoryRepository:
             session.commit()
             return row
 
-    def create_episode(self, *, project: str, locator: str, title: str) -> Episode:
+    def replace_source_chunks(
+        self, *, project: str, locator: str, title: str, type_: str,
+        chunks: list[tuple[str, str]], replaced_ids: list[str],
+    ) -> None:
+        """Save every (id, content) chunk of a file as one new episode and hide the old ones, all or nothing."""
         project = _require_project(project)
         with self.session_factory() as session:
             source_row = session.scalar(
@@ -133,8 +137,29 @@ class MemoryRepository:
                 title=title,
             )
             session.add(episode)
+            session.flush()
+            for index, (memory_id, content) in enumerate(chunks):
+                created_at = utc_now()
+                session.add(Memory(
+                    id=memory_id,
+                    project=project,
+                    type=type_,
+                    content=content,
+                    status="active",
+                    created_at=created_at,
+                    valid_at=created_at,
+                    source_id=source_row.id,
+                    episode_id=episode.id,
+                    chunk_index=index if len(chunks) > 1 else None,
+                    relations=[],
+                ))
+            replaced_at = utc_now()
+            session.execute(
+                update(Memory)
+                .where(Memory.id.in_(replaced_ids))
+                .values(status="superseded", invalid_at=replaced_at, updated_at=replaced_at)
+            )
             session.commit()
-            return episode
 
     def upsert_document(
         self,

@@ -99,6 +99,7 @@ def add_project(service, folder: str, project: str, type_: str) -> dict:
     if snapshot is None:
         raise JobBusyError("another refresh is already running; try again when it finishes")
     try:
+        service.vector_index.connect()  # fail before registering a folder it can't import
         registry.register(path, project)  # raises on home/root or a name clash
     except Exception:
         _set(**_IDLE)

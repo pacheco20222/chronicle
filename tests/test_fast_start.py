@@ -160,6 +160,39 @@ def test_reimporting_a_changed_file_keeps_the_old_memory_when_qdrant_is_down(tmp
         assert len(session.scalars(select(Episode)).all()) == 1
 
 
+class _StopsAfterOneSave(FakeVectorIndex):
+    def upsert(self, id, vector, metadata):
+        if self.points:
+            raise ConnectionError("Qdrant stopped")
+        super().upsert(id, vector, metadata)
+
+
+@pytest.mark.parametrize("already_imported", [False, True])
+def test_import_cut_off_halfway_changes_nothing_and_the_next_one_finishes(
+    tmp_path, service, monkeypatch, already_imported
+):
+    monkeypatch.setattr(embeddings, "embed_text", lambda text: [1.0])
+    note = tmp_path / "notes" / "plan.md"
+    note.parent.mkdir()
+    if already_imported:
+        note.write_text("version one")
+        import_cli.import_directory(service, str(note.parent), "p", "note")
+    before = [(row.content, row.status) for row in service.repository.all()]
+    pieces = ["first " * 900, "second " * 800]
+    note.write_text("\n\n".join(pieces))
+    service.vector_index = _StopsAfterOneSave()
+
+    with pytest.raises(ConnectionError):
+        import_cli.import_directory(service, str(note.parent), "p", "note")
+    assert [(row.content, row.status) for row in service.repository.all()] == before
+
+    service.vector_index = FakeVectorIndex()
+    assert import_cli.import_directory(service, str(note.parent), "p", "note") == (1, 1, 0, 0)
+    active = service.repository.get_active_by_source_locator_all("p", str(note))
+    assert [(row.chunk_index, row.content) for row in active] == list(enumerate(pieces))
+    assert service.vector_index.ids() == {row.id for row in active}
+
+
 def test_saving_a_document_to_a_new_scope_leaves_no_scope_when_qdrant_is_down(service, monkeypatch):
     monkeypatch.setattr(embeddings, "embed_text", lambda text: [1.0])
     service.vector_index = LazyVectorIndex(_unreachable)

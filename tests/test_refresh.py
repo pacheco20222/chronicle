@@ -4,6 +4,7 @@ from pathlib import Path
 import pytest
 
 from chronicle import config, dashboard_cli, embeddings, refresh, semantic_cli, server
+from chronicle.core.lazy_index import LazyVectorIndex
 
 
 @pytest.fixture(autouse=True)
@@ -165,6 +166,19 @@ def test_adding_a_folder_again_only_imports_what_changed(service, docs_folder):
 
     live = {m["content"] for m in service.get_all_with_vectors("myproj") if m["status"] == "active"}
     assert live == {"rewritten", "design notes"}
+
+
+def test_add_project_registers_nothing_when_qdrant_is_down(service, docs_folder):
+    def unreachable():
+        raise ConnectionError("Qdrant is down")
+
+    service.vector_index = LazyVectorIndex(unreachable)
+
+    with pytest.raises(ConnectionError):
+        refresh.add_project(service, str(docs_folder), "myproj", "note")
+
+    assert server.registry.list_projects() == {}
+    assert refresh.status()["status"] == "idle"
 
 
 def test_add_project_rejects_bad_input_before_starting_a_job(service, docs_folder, tmp_path):

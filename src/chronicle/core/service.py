@@ -118,6 +118,29 @@ class MemoryService:
         self._notify([memory_id, supersedes] if supersedes else [memory_id])
         return memory_id
 
+    def import_source(
+        self,
+        chunks: list[tuple[Sequence[float], str]],
+        project: str,
+        type_: str,
+        locator: str,
+        title: str,
+        replaced_ids: list[str],
+    ) -> None:
+        """Save a file's (vector, content) chunks in place of its old ones, all or nothing."""
+        project = _require_project(project)
+        self.vector_index.connect()
+        saved = [(str(uuid.uuid4()), content) for _, content in chunks]
+        # Vectors first: one without a memory is ignored by search, but a file
+        # saved without all its vectors would count as fully imported.
+        for (memory_id, _), (vector, _) in zip(saved, chunks):
+            self.vector_index.upsert(memory_id, vector, {"project": project, "type": type_})
+        self.repository.get_or_create_scope(project)
+        self.repository.replace_source_chunks(
+            project=project, locator=locator, title=title, type_=type_, chunks=saved, replaced_ids=replaced_ids,
+        )
+        self._notify([memory_id for memory_id, _ in saved] + replaced_ids)
+
     def set_status(self, memory_id: str, status: str) -> None:
         self.repository.set_status(memory_id, status)
         self._notify([memory_id])
