@@ -1,10 +1,14 @@
 import os
 from dataclasses import dataclass
 from pathlib import Path
+from threading import Lock
 
 from chronicle import registry
 
 _pending_notice: str | None = None
+# One folder lookup at a time: overlapping first calls in a new repo would
+# otherwise each try to register it.
+_resolve_lock = Lock()
 
 
 class ProjectNotFoundError(RuntimeError):
@@ -18,11 +22,16 @@ class Resolution:
 
 
 def resolve(cwd: Path) -> Resolution:
-    global _pending_notice
-
     project = os.environ.get("CHRONICLE_PROJECT", "").strip()
     if project:
         return Resolution(project, False)
+    with _resolve_lock:
+        return _resolve_folder(cwd)
+
+
+def _resolve_folder(cwd: Path) -> Resolution:
+    global _pending_notice
+
     try:
         registered = registry.lookup(cwd)
     except registry.RegistryError as e:
@@ -62,6 +71,11 @@ def resolve(cwd: Path) -> Resolution:
                 "Automatic registration refused; restore storage access and try again."
             ) from e
         if project_exists:
+            # Another process may have registered this folder and saved since the
+            # lookup above.
+            registered = registry.lookup(cwd)
+            if registered:
+                return Resolution(registered, False)
             raise ProjectNotFoundError(
                 f"Project '{root.name}' already has memories. Please ask the user "
                 "whether this folder belongs to that project or should use a different name. "

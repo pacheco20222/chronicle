@@ -1,4 +1,5 @@
 from pathlib import Path
+from threading import Lock
 from typing import Any
 
 from alembic import command
@@ -7,6 +8,10 @@ from sqlalchemy import create_engine, event
 from sqlalchemy.orm import sessionmaker
 
 from chronicle.storage.models import Base
+
+# Alembic keeps the running migration in module globals, so two at once in one
+# process corrupt each other.
+_migration_lock = Lock()
 
 
 class Database:
@@ -30,7 +35,7 @@ class Database:
         alembic_config = Config()
         alembic_config.set_main_option("script_location", str(Path(__file__).resolve().parents[1] / "migrations"))
         alembic_config.set_main_option("sqlalchemy.url", self.url)
-        with self.engine.connect() as connection:
+        with _migration_lock, self.engine.connect() as connection:
             alembic_config.attributes["connection"] = connection
             alembic_config.attributes["configure_logger"] = False
             command.upgrade(alembic_config, "head")

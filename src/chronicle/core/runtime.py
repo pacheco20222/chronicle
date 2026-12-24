@@ -1,4 +1,7 @@
+from threading import Lock
+
 from chronicle import config
+from chronicle.core.lazy_index import LazyVectorIndex
 from chronicle.core.null_index import NullVectorIndex
 from chronicle.core.repository import MemoryRepository
 from chronicle.core.service import MemoryService
@@ -7,6 +10,13 @@ from chronicle.storage.database import Database
 
 
 _runtime: MemoryService | None = None
+_runtime_lock = Lock()
+
+
+def _connect_qdrant() -> VectorIndex:
+    from chronicle.core.qdrant_index import QdrantVectorIndex
+
+    return QdrantVectorIndex()
 
 
 def create_runtime(vector_index: VectorIndex | None = None, database: Database | None = None) -> MemoryService:
@@ -16,9 +26,7 @@ def create_runtime(vector_index: VectorIndex | None = None, database: Database |
             from chronicle.embeddings import require_semantic_deps
 
             require_semantic_deps()
-            from chronicle.core.qdrant_index import QdrantVectorIndex
-
-            vector_index = QdrantVectorIndex()
+            vector_index = LazyVectorIndex(_connect_qdrant)
         else:
             vector_index = NullVectorIndex()
     from chronicle.vault.mirror import VaultMirror
@@ -30,9 +38,10 @@ def create_runtime(vector_index: VectorIndex | None = None, database: Database |
 
 def get_runtime() -> MemoryService:
     global _runtime
-    if _runtime is None:
-        _runtime = create_runtime()
-    return _runtime
+    with _runtime_lock:
+        if _runtime is None:
+            _runtime = create_runtime()
+        return _runtime
 
 
 def reset_runtime() -> None:

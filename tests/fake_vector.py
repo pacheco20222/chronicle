@@ -11,6 +11,9 @@ class FakeVectorIndex:
     def __init__(self):
         self.points = {}
 
+    def connect(self):
+        pass
+
     def upsert(self, id, vector, metadata):
         self.points[id] = {"vector": list(vector), "metadata": dict(metadata)}
 

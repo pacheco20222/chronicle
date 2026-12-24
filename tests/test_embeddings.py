@@ -60,6 +60,24 @@ def test_first_concurrent_calls_construct_model_once(monkeypatch):
     assert len(constructions) == 1
 
 
+def test_first_concurrent_calls_load_the_model_once(monkeypatch):
+    """The real library: loading is the slow, memory-hungry part, not constructing."""
+    import onnxruntime
+
+    loads = []
+
+    class CountingSession(onnxruntime.InferenceSession):
+        def __init__(self, *args, **kwargs):
+            loads.append(1)
+            super().__init__(*args, **kwargs)
+
+    monkeypatch.setattr(onnxruntime, "InferenceSession", CountingSession)
+    monkeypatch.setattr(embeddings, "_model", None)
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        list(pool.map(embeddings.embed_text, ["a", "b", "c", "d"]))
+    assert loads == [1]
+
+
 def test_embed_text_returns_768_floats():
     vector = embed_text("hello world")
     assert len(vector) == 768

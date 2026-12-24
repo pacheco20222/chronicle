@@ -32,7 +32,7 @@ def _chunk_text(text: str, max_chars: int = 24000) -> list[str]:
 
 
 # Folders full of third-party or generated text, never a project's own notes.
-SKIP_DIRS = {"node_modules", "__pycache__", "site-packages", "venv", "dist", "build"}
+SKIP_DIRS = {"node_modules", "__pycache__", "site-packages", "venv", "dist", "build", "graphify-out"}
 
 
 def _collect_files(path: str) -> list[str]:
@@ -110,6 +110,7 @@ def _import_file(service, file_path: str, project: str, type_: str) -> bool:
         return False
     if content is None:
         content = documents.read_document_text(path)
+    service.vector_index.connect()  # fail before hiding the old chunks
     for old in active_chunks:
         service.set_status(old.id, "superseded")
     episode = service.repository.create_episode(project=project, locator=file_path, title=episode_title)

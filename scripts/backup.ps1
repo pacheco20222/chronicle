@@ -1,6 +1,6 @@
 $ErrorActionPreference = "Stop"
 
-$QdrantUrl = if ($env:CHRONICLE_QDRANT_URL) { $env:CHRONICLE_QDRANT_URL } else { "http://localhost:6333" }
+$QdrantUrl = if ($env:CHRONICLE_QDRANT_URL) { $env:CHRONICLE_QDRANT_URL } else { "http://127.0.0.1:6333" }
 $Collection = if ($env:CHRONICLE_COLLECTION) { $env:CHRONICLE_COLLECTION } else { "memories" }
 $SqlitePath = if ($env:CHRONICLE_SQLITE_PATH) { $env:CHRONICLE_SQLITE_PATH } else { Join-Path $env:USERPROFILE ".chronicle\chronicle.db" }
 $BackupDir = Join-Path (Split-Path -Parent $PSScriptRoot) "backups"

@@ -9,6 +9,9 @@ class VectorHit:
 
 
 class VectorIndex(Protocol):
+    def connect(self) -> None:
+        """Raise if the index is unreachable; called before SQLite is written."""
+
     def upsert(self, id: str, vector: Sequence[float], metadata: Mapping[str, str]) -> None: ...
 
     def search(

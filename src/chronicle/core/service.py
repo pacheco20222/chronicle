@@ -97,6 +97,7 @@ class MemoryService:
         source_kind: str = "external",
     ) -> str:
         project = _require_project(project)
+        self.vector_index.connect()
         self.repository.get_or_create_scope(project)
         memory_id = str(uuid.uuid4())
         self.repository.create_memory(
@@ -129,6 +130,7 @@ class MemoryService:
         source = self.repository.get(memory_id)
         if source is None:
             raise ValueError(f"no memory found with id {memory_id!r}")
+        self.vector_index.connect()
         self.repository.edit_content(memory_id, content)
         self.vector_index.upsert(memory_id, vector, {"project": source.project, "type": source.type})
         self._notify([memory_id])
@@ -318,6 +320,7 @@ class MemoryService:
         extraction_method: str | None = None,
     ) -> str:
         project = _require_project(project)
+        self.vector_index.connect()
         self.repository.get_or_create_scope(project)
         memory_id = str(uuid.uuid5(DOCUMENT_NAMESPACE, f"{project}:{slug}"))
         row = self.repository.upsert_document(
