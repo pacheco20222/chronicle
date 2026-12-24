@@ -7,6 +7,7 @@ import { Button } from "./ui/button";
 import { Card, CardContent, CardHeader } from "./ui/card";
 
 const setupHint = "Set a vault first: chronicle vault set <path>";
+const addProjectHint = "No projects mirrored yet: turn on Show in Obsidian for a project in the Projects tab.";
 
 export function VaultProjectToggle({ project, vault, onRefresh, running }: {
   project: string;
@@ -75,6 +76,7 @@ export function VaultControls({ vault, running, onStarted }: {
       {starting ? "Starting..." : "Sync vault"}
     </Button></div>
     {!vault.path && <p className="control-note" id={hintId}>{setupHint}</p>}
+    {vault.path && vault.projects.length === 0 && <p className="control-note">{addProjectHint}</p>}
     {(error || vault.last_error) && <p className="control-note" role="alert">{error || vault.last_error}</p>}
   </CardContent></Card>;
 }

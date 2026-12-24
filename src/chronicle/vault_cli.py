@@ -10,6 +10,11 @@ from chronicle.core.runtime import get_runtime
 from chronicle.vault import settings
 from chronicle.vault.mirror import mirror_for
 
+_ADD_PROJECT_HINT = (
+    "No projects mirrored yet: run `chronicle vault add <project>` "
+    "(or `chronicle vault add` inside a registered project folder)."
+)
+
 
 def _print_result(result) -> None:
     result.raise_for_error()
@@ -23,6 +28,9 @@ def _print_result(result) -> None:
 
 def _print_status(data: dict) -> None:
     print(f"Vault: {data['vault'] or 'not configured'}")
+    if data['vault'] and not data['projects']:
+        print('Mirrored projects: none')
+        print(_ADD_PROJECT_HINT)
     for project, count in data['projects'].items():
         print(f"{project}: {count} pages")
     for key in ('last_sync', 'last_refresh', 'last_error'):
@@ -51,6 +59,8 @@ def _project_name(args) -> str:
 def _run(args) -> None:
     if args.command == 'set':
         print(f"Vault: {settings.set_vault_path(Path(args.path))}")
+        if not settings.vault_projects():
+            print(_ADD_PROJECT_HINT)
         return
     mirror = mirror_for(get_runtime())
     if args.command == 'status':
@@ -63,6 +73,8 @@ def _run(args) -> None:
         print(f'{project}: {mirror.remove_project(project)} deleted')
     else:
         results = [mirror.sync_project(args.project)] if args.project is not None else mirror.sync_all()
+        if not results:
+            print(_ADD_PROJECT_HINT)
         for result in results:
             _print_result(result)
 

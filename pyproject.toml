@@ -1,6 +1,6 @@
 [project]
 name = "chronicle-memory"
-version = "3.2.0"
+version = "3.3.0"
 description = "Self-hosted, project-scoped memory MCP server for Claude Code, Cursor, Codex and Claude Desktop"
 keywords = ["mcp", "memory", "claude", "codex", "cursor", "ai-agents", "local-first"]
 classifiers = [
