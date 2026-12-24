@@ -16,6 +16,12 @@
   PDF/Office files and the dashboard's Add project get the same fix; importing a
   single `.md`/`.txt` file by its own path still saves piece by piece.
 - Adding a project while Qdrant is down no longer registers the folder.
+- Obsidian: an imported file is one page named after the file, in `documents/`,
+  instead of one page per 6,000-character piece. The project page lists memories
+  and files before the overview, and `files.md` lists documents only. Run
+  `chronicle vault sync` once to remove the old pages; canvas cards that point to
+  them stop working.
+- Obsidian: retracting a memory removes its page, title and text from the vault.
 - The Obsidian project page and index show a project's overview even when it was
   saved without a document name.
 - Several memory calls arriving at once right after the MCP server starts no

@@ -949,9 +949,10 @@ last error, and **Sync vault**, with progress in the shared job strip.
 `chronicle vault remove <project>` opts out and removes generated project
 pages without deleting Chronicle memories.
 
-Pages live under `<vault>/Chronicle/`: an index, a project page with its
-overview, a chronological log, a files catalog from registered folders,
-and one page per memory. Wikilinks connect memories, project pages, logs,
+Pages live under `<vault>/Chronicle/`: an index, a project page with its recent
+memories, imported files and overview, a chronological log, a catalog of the
+documents in registered folders, one page per memory (`memories/`) and one page
+per imported file (`documents/`). Wikilinks connect memories, project pages, logs,
 and related memories. File entries link to original files; the catalog
 does not copy their contents. Links to projects you have not opted in do
 not expose those projects' memory contents.
@@ -962,6 +963,14 @@ edits to generated pages are overwritten on the next update or sync.
 Keep your own Obsidian notes outside generated pages. Memory changes
 update the mirror automatically; use sync to rebuild pages and refresh
 the file catalog.
+
+A retracted memory's page, title and links are removed from the vault. Your vault
+provider or backups may still keep older versions of that page. Replaced and
+wrong memories keep their pages, marked at the top.
+
+**Upgrading from one page per piece:** run `chronicle vault sync` once to remove
+the old `note-…` pages of imported files. Canvas cards and your own links that
+point to those pages stop working; point them to the new page in `documents/`.
 
 **Privacy warning:** vault sync services such as Obsidian Sync, iCloud,
 and Dropbox will upload mirrored projects if the vault is synced. Do not
