@@ -7,6 +7,15 @@
   a command needs similarity, and defaults to `127.0.0.1` instead of
   `localhost`, which cost about 2 seconds per connection on Windows. Checkpoint
   recall at session start no longer needs Qdrant or overruns its 10s limit.
+  If Qdrant is down, the error now appears on the first save or semantic search
+  instead of at startup. Collections that already exist no longer get missing
+  payload indexes added at startup.
+- An import cut off halfway (for example, Qdrant stops) no longer loses the rest
+  of the file. Each file is saved whole or not at all, so running the import again
+  finishes it. Before, the next import could report the file as unchanged.
+- Adding a project while Qdrant is down no longer registers the folder.
+- The Obsidian project page and index show a project's overview even when it was
+  saved without a document name.
 - Several memory calls arriving at once right after the MCP server starts no
   longer fail with errors like `KeyError: 'config'`, also when they are the
   first calls in a new project.

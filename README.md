@@ -50,12 +50,41 @@ both on the same memories:
   shell commands. It uses far fewer tokens, because search returns previews and the
   agent opens only what it needs.
 
+### `chronicle-cli`: memories from the terminal
+
+It installs together with `chronicle`; there is nothing extra to download. Already
+have an older install? Run `uv tool install --editable . --force` in your clone
+(`".[semantic]"` instead of `.` if you use semantic search).
+
+**1. Teach your agent.** This is needed once:
+
 ```bash
-chronicle-cli latest checkpoint
-chronicle-cli search "deploy"
-chronicle-cli get 09ab5978
-chronicle-cli add decision --file note.md
+chronicle setup claude-code --cli    # installs a skill and the session-start recall hook
+chronicle setup codex --cli          # Codex, Cursor, Copilot: prints text to paste into the agent's rules file
 ```
+
+**2. Use it from a project folder**, yourself or through the agent:
+
+| Command | What it does |
+|---|---|
+| `chronicle-cli` | This folder's project, its latest checkpoint, and the commands |
+| `chronicle-cli latest checkpoint` | The newest checkpoint, in full |
+| `chronicle-cli search "deploy"` | ID, title and preview of each match |
+| `chronicle-cli get 09ab5978` | The full text of one result |
+| `chronicle-cli add decision --file note.md` | Save a memory from a file (or a pipe) |
+| `chronicle-cli add decision --file note.md --replaces 09ab5978` | Save a new version and hide the old one |
+| `chronicle-cli edit ID --file note.md` / `status ID resolved` | Fix a typo / mark it done |
+| `chronicle-cli doc get NAME` / `doc set NAME --type overview --file note.md` | Read / create or replace a named document |
+| `chronicle-cli files invoice` / `read docs/SPEC.md` | Find / read a project file |
+| `chronicle-cli scopes` | Every project |
+
+Add `--json` for scripts, `--project NAME` for another project, and `--help` after any
+command for its options. In one real project a 5-result search cost an agent about
+1,300 characters here and 20,000 to 54,000 through MCP
+([how it was measured](docs/USAGE.md#mcp-or-chronicle-cli)).
+
+`chronicle` and `chronicle-cli` are two commands: `chronicle` runs and sets up the app
+(dashboard, imports, vault, updates), `chronicle-cli` reads and writes memories.
 
 ### Documentation
 

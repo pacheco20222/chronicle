@@ -258,7 +258,7 @@ Nothing else needs to run. If you want semantic search, `chronicle semantic enab
 (see Prerequisites) starts the one Qdrant container for you; you can verify it with:
 
 ```bash
-curl -s http://localhost:6333/collections
+curl -s http://127.0.0.1:6333/collections
 ```
 
 #### 2. Get your install path
