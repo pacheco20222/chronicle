@@ -41,6 +41,12 @@ def memory_stem(type_: str, content: str, memory_id: str) -> str:
     return f"{type_name}-{title}-{suffix}"
 
 
+def file_stem(title: str, source_id: str) -> str:
+    suffix = safe_name(source_id[:8], 8)
+    name = safe_name(title.removesuffix(".md").replace("/", "-"), 80 - len(suffix) - 1)
+    return f"{name}-{suffix}"
+
+
 def chronicle_root(vault: Path) -> Path:
     return inside_root(vault, vault.expanduser().resolve() / "Chronicle")
 
@@ -56,8 +62,8 @@ def project_dir(vault: Path, project: str) -> Path:
     return inside_root(vault, chronicle_root(vault) / project_folder_name(project))
 
 
-def memory_file(vault: Path, project: str, stem: str) -> Path:
-    return inside_root(vault, project_dir(vault, project) / "memories" / f"{safe_name(stem, 80)}.md")
+def memory_file(vault: Path, project: str, stem: str, folder: str = "memories") -> Path:
+    return inside_root(vault, project_dir(vault, project) / folder / f"{safe_name(stem, 80)}.md")
 
 
 def strip_controls(text: str) -> str:

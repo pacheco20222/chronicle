@@ -74,8 +74,8 @@ def test_unmirrored_link_target_renders_plain_text_without_content(tmp_path):
 
 
 @pytest.mark.parametrize('status, banner', [('superseded', 'Replaced by [[Chronicle/q/memories/new|New]]'),
-                                            ('wrong', 'Marked wrong'), ('deleted', 'Retracted')])
-def test_banners_for_superseded_wrong_retracted(tmp_path, status, banner):
+                                            ('wrong', 'Marked wrong')])
+def test_banners_for_superseded_and_wrong(tmp_path, status, banner):
     from chronicle.vault.render import LinkTarget, render_memory
 
     page = render_memory(memory(status=status, _inbound=[{'type': 'supersedes', 'source': 'new'}]),
@@ -112,11 +112,10 @@ def test_log_is_newest_first_and_grep_friendly():
 
     items = [memory(status='superseded', invalid_at='2026-11-21T00:00:00+00:00'),
              memory(id='bbbbbbbb', status='wrong', invalid_at='2026-11-23T00:00:00+00:00'),
-             memory(id='cccccccc', status='deleted')]
+             memory(id='cccccccc')]
     page = render_log('p', items, link_targets(items))
     headings = [line for line in page.splitlines() if line.startswith('## [')]
-    assert headings[:3] == ['## [2026-11-23] marked wrong | Title',
-                            '## [2026-11-22] retracted | Title',
+    assert headings[:2] == ['## [2026-11-23] marked wrong | Title',
                             '## [2026-11-21] superseded | Title']
     assert headings.count('## [2026-11-20] created | Title') == 3
     assert '[[Chronicle/p/memories/note-Title-12345678|Title]]' in page
@@ -253,7 +252,7 @@ def test_external_source_parentheses_are_encoded(tmp_path, monkeypatch):
     assert f'Source: [report (1).pdf]({uri})' in page
 
 
-@pytest.mark.parametrize('status', ['active', 'wrong', 'deleted'])
+@pytest.mark.parametrize('status', ['active', 'wrong'])
 def test_log_heading_dates_use_utc_for_created_and_status_events(status):
     from chronicle.vault.render import render_log
 

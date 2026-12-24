@@ -8,11 +8,14 @@ import os
 from pathlib import Path, PureWindowsPath
 from urllib.parse import quote, urlsplit
 
+from chronicle.core.repository import HIDDEN_STATUSES
+from chronicle.vault.pages import MEMORIES, is_file
 from chronicle.vault.paths import (
     CONTROL_CHARACTERS, MARKER, project_folder_name, strip_controls, wikilink,
 )
 
 _RECENT_PER_TYPE = 5
+_FIRST_TYPES = ("checkpoint", "decision")
 _DOCUMENT_EXTENSIONS = frozenset(
     "pdf doc docx xls xlsx ppt pptx odt ods odp rtf txt md csv json "
     "png jpg jpeg gif webp svg mp3 mp4 mov wav".split()
@@ -24,6 +27,8 @@ class LinkTarget:
     project: str
     stem: str | None
     title: str
+    folder: str = MEMORIES
+    gone: bool = False
 
 
 def _frontmatter(**values) -> str:
@@ -39,10 +44,12 @@ def _project_link(project: str, section: str | None = None) -> str:
 
 
 def _target_link(target: LinkTarget) -> str:
+    if target.gone:
+        return "(no longer in the vault)"
     if target.stem is None:
         return f"(in project {strip_controls(target.project)}, not mirrored)"
     folder = project_folder_name(target.project)
-    return wikilink(f"Chronicle/{folder}/memories/{target.stem}", target.title)
+    return wikilink(f"Chronicle/{folder}/{target.folder}/{target.stem}", target.title)
 
 
 def _markdown_label(text: str) -> str:
@@ -128,7 +135,7 @@ def render_memory(memory: dict, links: dict[str, LinkTarget], vault: Path) -> st
         if memory.get(key) is not None:
             properties[key] = memory[key]
     entries = _memory_links(memory, links)
-    banner = {"wrong": "Marked wrong", "deleted": "Retracted"}.get(memory["status"])
+    banner = "Marked wrong" if memory["status"] == "wrong" else None
     if memory["status"] == "superseded":
         successors = [value for label, value in entries if label == "Replaced by"]
         if successors:
@@ -151,13 +158,11 @@ def _timestamp(value: str | None) -> datetime:
 def render_log(project: str, memories: list[dict], links: dict[str, LinkTarget]) -> str:
     events = []
     for memory in memories:
-        events.append((memory["created_at"], "created", memory))
+        events.append((memory["created_at"], "imported" if is_file(memory) else "created", memory))
         status = memory["status"]
-        if status in {"superseded", "wrong", "deleted"}:
-            at = memory.get("invalid_at") if status != "deleted" else memory.get("updated_at")
-            if at:
-                event = {"superseded": "superseded", "wrong": "marked wrong", "deleted": "retracted"}[status]
-                events.append((at, event, memory))
+        if status in {"superseded", "wrong"} and memory.get("invalid_at"):
+            event = {"superseded": "superseded", "wrong": "marked wrong"}[status]
+            events.append((memory["invalid_at"], event, memory))
     events.sort(key=lambda event: (_timestamp(event[0]), event[2]["id"], event[1]), reverse=True)
     lines = [f"# {_markdown_label(project)} log\n"]
     for at, event, memory in events:
@@ -171,21 +176,28 @@ def render_project(
     project: str, overview: str | None, memories: list[dict], vault: Path,
     links: dict[str, LinkTarget],
 ) -> str:
-    lines = [f"# {_markdown_label(project)}\n"]
-    if overview:
-        lines.append(overview + "\n")
-    lines.append(f"{_project_link(project, 'log')} · {_project_link(project, 'files')}\n")
+    files = [m for m in memories if is_file(m)]
+    memories = [m for m in memories if not is_file(m)]
+    lines = [f"# {_markdown_label(project)}\n",
+             f"{_project_link(project, 'log')} · {_project_link(project, 'files')}\n", "## Recent memories\n"]
+    current = [m for m in memories if m["status"] not in HIDDEN_STATUSES]
+    for type_ in sorted({m["type"] for m in current}, key=lambda type_: (type_ not in _FIRST_TYPES, type_)):
+        lines.append(f"### {strip_controls(type_)}\n")
+        recent = sorted((m for m in current if m["type"] == type_),
+                        key=lambda m: (_timestamp(m["created_at"]), m["id"]), reverse=True)
+        lines.extend(f"- {_target_link(links[m['id']])}" for m in recent[:_RECENT_PER_TYPE])
+        lines.append("")
+    if files:
+        lines.append(f"## Imported files ({len(files)})\n")
+        lines.extend(f"- {_target_link(link)}" for link in
+                     sorted((links[m["id"]] for m in files), key=lambda link: (link.title.casefold(), link.stem)))
+        lines.append("")
     for field, heading in (("type", "By type"), ("status", "By status")):
         lines.append(f"## {heading}\n")
         lines.extend(f"- {name}: {count}" for name, count in sorted(Counter(m[field] for m in memories).items()))
         lines.append("")
-    lines.append("## Recent memories\n")
-    for type_ in sorted({m["type"] for m in memories}):
-        lines.append(f"### {strip_controls(type_)}\n")
-        recent = sorted((m for m in memories if m["type"] == type_),
-                        key=lambda m: (_timestamp(m["created_at"]), m["id"]), reverse=True)
-        lines.extend(f"- {_target_link(links[m['id']])}" for m in recent[:_RECENT_PER_TYPE])
-        lines.append("")
+    if overview:
+        lines.append(f"## Overview\n\n{overview}\n")
     return _frontmatter(project=project) + "\n".join(lines) + "\n"
 
 

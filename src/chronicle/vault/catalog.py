@@ -13,6 +13,12 @@ from chronicle.import_cli import SKIP_DIRS
 from chronicle.vault.render import _frontmatter, _inert_source, _markdown_label, _source_link
 
 
+# The vault's file list; pictures and data files would bury the documents.
+_VAULT_DOCUMENTS = frozenset(
+    ".pdf .doc .docx .xls .xlsx .ppt .pptx .odt .ods .odp .rtf .txt .md .csv".split()
+)
+
+
 @dataclass(frozen=True)
 class CatalogEntry:
     folder: str
@@ -52,14 +58,15 @@ def _folder_files(folder: str, query: str | None) -> Iterator[CatalogEntry]:
 
 
 def list_files(
-    project: str, query: str | None = None, limit: int = 2000,
+    project: str, query: str | None = None, limit: int = 2000, documents_only: bool = False,
 ) -> tuple[list[CatalogEntry], bool]:
     """Return the first matching paths in folder/path order, retaining at most limit + 1."""
     if limit < 0:
         raise ValueError('limit must be non-negative')
     folders = registry.list_projects().get(project, [])
     folded = query.casefold() if query is not None else None
-    candidates = (entry for folder in folders for entry in _folder_files(folder, folded))
+    candidates = (entry for folder in folders for entry in _folder_files(folder, folded)
+                  if not documents_only or Path(entry.relative_path).suffix.lower() in _VAULT_DOCUMENTS)
     entries = nsmallest(limit + 1, candidates, key=lambda entry: (entry.folder, entry.relative_path))
     return entries[:limit], len(entries) > limit
 

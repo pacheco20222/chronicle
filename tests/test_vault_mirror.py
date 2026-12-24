@@ -174,7 +174,7 @@ def test_observer_failure_is_isolated(service, capsys):
     assert 'observer unavailable' in capsys.readouterr().err
 
 
-@pytest.mark.parametrize('operation', ['confirm', 'wrong', 'retract', 'document'])
+@pytest.mark.parametrize('operation', ['confirm', 'wrong', 'document'])
 def test_remaining_mutations_refresh(tmp_path, service, mirror, operation):
     vault = configure(tmp_path, 'p')
     memory_id = add(service)
@@ -182,8 +182,8 @@ def test_remaining_mutations_refresh(tmp_path, service, mirror, operation):
         memory_id = service.set_document([], 'Overview updated', 'p', 'p', 'overview')
         assert 'Overview updated' in (project_dir(vault, 'p') / 'p.md').read_text()
     else:
-        {'confirm': service.confirm_memory, 'wrong': service.mark_wrong, 'retract': service.retract_memory}[operation](memory_id)
-        expected = {'confirm': 'confidence: 1.0', 'wrong': 'Marked wrong', 'retract': 'Retracted'}[operation]
+        {'confirm': service.confirm_memory, 'wrong': service.mark_wrong}[operation](memory_id)
+        expected = {'confirm': 'confidence: 1.0', 'wrong': 'Marked wrong'}[operation]
         assert expected in page(vault, memory_id).read_text()
 
 

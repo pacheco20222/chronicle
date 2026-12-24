@@ -35,10 +35,10 @@ def test_sync_all_keeps_errors_and_skipped_files_from_earlier_projects(tmp_path,
     user.parent.mkdir(parents=True)
     user.write_text("user page")
     original = catalog.list_files
-    def unavailable(project):
+    def unavailable(project, **options):
         if project == 'p':
             raise OSError('catalog unavailable')
-        return original(project)
+        return original(project, **options)
     monkeypatch.setattr(catalog, 'list_files', unavailable)
     mirror = VaultMirror(service)
     results = mirror.sync_all()

@@ -294,7 +294,7 @@ def test_directory_import_batches_all_new_and_superseded_ids(tmp_path, service, 
     assert import_cli.import_directory(service, str(folder), 'p', 'note') == (50, 50, 0, 0)
     original_ids = {row.id for row in service.repository.all('p')}
     assert len(calls) == 1 and set(calls[0]) == original_ids
-    assert len(list((vault / 'Chronicle/p/memories').glob('*.md'))) == 50
+    assert len(list((vault / 'Chronicle/p/documents').glob('*.md'))) == 50
     calls.clear()
     (folder / '00.md').write_text('Updated note')
     assert import_cli.import_directory(service, str(folder), 'p', 'note') == (50, 1, 49, 0)

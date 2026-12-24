@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 
 from chronicle import config, registry
+from chronicle.core.repository import HIDDEN_STATUSES
 from chronicle.vault import catalog, settings
 from chronicle.vault.paths import chronicle_root, inside_root, memory_file, project_dir, project_folder_name, safe_name
 from chronicle.vault.projection import Projection, affected_memories, inbound
@@ -91,11 +92,13 @@ class VaultMirror:
     def _render(self, vault: Path, project: str, projection: Projection,
                 result: SyncResult, ids: set[str] | None = None) -> None:
         folder = _folder(vault, project)
-        memories, links = projection.memories[project], projection.links
-        for memory in memories:
-            if ids is not None and memory['id'] not in ids:
+        for path in projection.removed_paths(project):
+            result.deleted += int(delete_page(vault, path))
+        pages, links = projection.pages[project], projection.links
+        for memory in pages:
+            if ids is not None and not memory['_ids'] & ids and memory['id'] not in projection.new_files:
                 continue
-            path = memory_file(vault, project, links[memory['id']].stem)
+            path = memory_file(vault, project, links[memory['id']].stem, memory['_folder'])
             text = render_memory(memory, links, vault)
             if ids is not None and path.exists() and is_generated(path):
                 # Keep the last sync's semantic graph until the next explicit sync.
@@ -104,8 +107,8 @@ class VaultMirror:
                                 if line.startswith('similar: ') and line not in text.splitlines())
             self._write(vault, path, text, result)
         self._write(vault, folder / f'{project_folder_name(project)}.md',
-                    render_project(project, self._overview(project), memories, vault, links), result)
-        self._write(vault, folder / 'log.md', render_log(project, memories, links), result)
+                    render_project(project, self._overview(project), pages, vault, links), result)
+        self._write(vault, folder / 'log.md', render_log(project, pages, links), result)
 
     def on_memories_changed(self, ids: list[str]) -> None:
         try:
@@ -124,11 +127,20 @@ class VaultMirror:
                 _folder(vault, project)
             write_ids = set().union(*affected.values())
             projection = Projection(self.service, vault, projects, list(affected), relations, write_ids)
+            if projection.removed and settings.similarity_links():
+                # Any page may carry a similarity link that names the removed one.
+                for project in affected:
+                    self.sync_project(project)
+                return
             skipped = []
             for project, memory_ids in affected.items():
                 result = SyncResult(project)
                 self._render(vault, project, projection, result, memory_ids)
                 skipped.extend(result.skipped)
+            if (chronicle_root(vault) / 'index.md').exists():  # created by the first sync
+                index = SyncResult('index')
+                self._index(vault, index)
+                skipped.extend(index.skipped)
             record_status(affected, skipped, refresh=True)
         except Exception as error:
             record_status(error=error, refresh=True)
@@ -155,10 +167,10 @@ class VaultMirror:
             if settings.similarity_links() and config.semantic_enabled():
                 projection.add_similarity(self.service, project)
             expected = {folder / f'{project_folder_name(project)}.md', folder / 'log.md', folder / 'files.md'}
-            expected.update(memory_file(vault, project, projection.links[memory['id']].stem)
-                            for memory in projection.memories[project])
+            expected.update(memory_file(vault, project, projection.links[page['id']].stem, page['_folder'])
+                            for page in projection.pages[project])
             self._render(vault, project, projection, result)
-            entries, truncated = catalog.list_files(project)
+            entries, truncated = catalog.list_files(project, documents_only=True)
             self._write(vault, folder / 'files.md', catalog.render_files(project, entries, truncated), result)
             self._index(vault, result)
             for path in _files(vault, folder):
@@ -176,7 +188,9 @@ class VaultMirror:
 
     def _overview(self, project: str) -> str | None:
         """The project's overview, also when it was saved as a plain memory with no name."""
-        overview = self.service.get_document(project, project) or self.service.get_latest(project, 'overview')
+        overview = self.service.get_document(project, project)
+        if overview is None or overview['status'] in HIDDEN_STATUSES:
+            overview = self.service.get_latest(project, 'overview')
         return overview['content'] if overview else None
 
     def _index(self, vault: Path, result: SyncResult) -> None:
