@@ -10,9 +10,11 @@
   If Qdrant is down, the error now appears on the first save or semantic search
   instead of at startup. Collections that already exist no longer get missing
   payload indexes added at startup.
-- An import cut off halfway (for example, Qdrant stops) no longer loses the rest
-  of the file. Each file is saved whole or not at all, so running the import again
-  finishes it. Before, the next import could report the file as unchanged.
+- A folder import cut off halfway (for example, Qdrant stops) no longer loses the
+  rest of a file. Each file is saved whole or not at all, so running the import
+  again finishes it. Before, the next import could report the file as unchanged.
+  PDF/Office files and the dashboard's Add project get the same fix; importing a
+  single `.md`/`.txt` file by its own path still saves piece by piece.
 - Adding a project while Qdrant is down no longer registers the folder.
 - The Obsidian project page and index show a project's overview even when it was
   saved without a document name.
