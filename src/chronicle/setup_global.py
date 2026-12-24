@@ -6,7 +6,7 @@ import shutil
 import subprocess
 from pathlib import Path
 
-from chronicle import setup_cli
+from chronicle import setup_cli, setup_copilot
 
 
 def _clone_executable(install_dir: Path, name: str) -> str:
@@ -48,7 +48,8 @@ def setup_global(dry_run: bool, hook: bool) -> list[str]:
     install_dir = Path(setup_cli.__file__).resolve().parents[2]
     entry = setup_cli._server_entry(None, install_dir)
     claude = shutil.which("claude")
-    hook_command = setup_cli._recall_hook_command(None, install_dir) if claude and hook else None
+    copilot = setup_copilot.copilot_installed()
+    hook_command = setup_cli._recall_hook_command(None, install_dir) if (claude or copilot) and hook else None
     command = [entry["command"], *entry["args"]]
     home = Path.home()
     lines = []
@@ -72,6 +73,15 @@ def setup_global(dry_run: bool, hook: bool) -> list[str]:
         lines.append(_add_cli("codex", ["codex", "mcp", "add", "chronicle", "--", *command], dry_run))
     else:
         lines.append("skipped: Codex not found")
+
+    if copilot:
+        lines.append(_merge_global_server(setup_copilot.copilot_home() / "mcp-config.json", entry, dry_run))
+        if hook:
+            lines.append(setup_copilot.write_hook_file(
+                setup_copilot.copilot_home() / "hooks" / "chronicle-recall.json", hook_command, dry_run,
+            ))
+    else:
+        lines.append("skipped: GitHub Copilot not found")
 
     try:
         desktop_path = setup_cli._desktop_config_path()

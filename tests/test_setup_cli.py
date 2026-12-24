@@ -300,3 +300,31 @@ def test_repo_config_symlinked_outside_folder_is_refused(tmp_path, monkeypatch):
     with pytest.raises(SystemExit, match="resolves outside"):
         setup_cli.main(["claude-code", "--project", "p"])
     assert outside.read_text() == "{}"
+
+
+@pytest.mark.parametrize("hook", [True, False])
+def test_copilot_agent_writes_claude_code_project_files(tmp_path, monkeypatch, capsys, hook):
+    monkeypatch.chdir(tmp_path)
+    setup_cli.main(["copilot", "--project", "dolphin", *([] if hook else ["--no-hook"])])
+    config = json.loads((tmp_path / ".mcp.json").read_text())
+    assert config["mcpServers"]["chronicle"]["env"] == {"CHRONICLE_PROJECT": "dolphin"}
+    settings_path = tmp_path / ".claude" / "settings.json"
+    if hook:
+        settings = json.loads(settings_path.read_text())
+        assert settings["hooks"]["SessionStart"] == [{
+            "matcher": "startup|resume|clear", "hooks": [{
+                "type": "command", "command": setup_cli._recall_hook_command(
+                    "dolphin", Path(setup_cli.__file__).resolve().parents[2],
+                ),
+            }],
+        }]
+    else:
+        assert not settings_path.exists()
+    assert "Copilot reads" in capsys.readouterr().out
+
+
+def test_setup_prints_copilot_block(capsys):
+    setup_cli.main([])
+    output = capsys.readouterr().out
+    assert "chronicle setup copilot --project NAME" in output
+    assert "chronicle setup --global" in output

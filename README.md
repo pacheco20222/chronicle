@@ -1,6 +1,6 @@
 # Chronicle
 
-Self-hosted, project-scoped memory for Claude Code, Cursor, and Codex.
+Self-hosted, project-scoped memory for Claude Code, Cursor, Codex, and GitHub Copilot.
 No cloud services, no paid APIs — everything runs on your own machine.
 
 Chronicle gives an AI coding agent a place to remember things across
@@ -15,7 +15,8 @@ another repo's memory by accident.
 - **Named documents** — a project overview or running dev log that updates in place instead of piling up, also auto-loaded every session.
 - **Hierarchical scopes** — group related projects under a shared parent (e.g. `personal_projects/heliofi/heliofi_backend`) with `memory_list_scopes`/`memory_scope_reparent`, or `chronicle scope create/list/move` from a terminal — see [docs/INSTALL.md § Organizing projects](docs/INSTALL.md#organizing-projects-into-cores-and-sub-cores) for the exact commands to build one and connect existing projects to it. Reorganizing is always something you ask for, never automatic — a project's own memories stay keyed to it regardless of where it's filed in the tree.
 - **`memory_search_global`** — the one explicit, deliberate escape hatch for a genuinely cross-project question.
-- **`chronicle import`** — bulk-load an existing file (or a whole directory of `.md`/`.txt` files) into a project's memory, chunking large files instead of truncating them. Run yourself, from a terminal — see [docs/INSTALL.md §7](docs/INSTALL.md#7-running-chronicles-other-commands-import-graph-dashboard-scope).
+- **`chronicle import`** — bulk-load an existing file (or a whole directory of `.md`/`.txt` files, plus PDF/Office with the `documents` extra) into a project's memory, chunking large files instead of truncating them. Run yourself, from a terminal — see [docs/INSTALL.md §7](docs/INSTALL.md#7-running-chronicles-other-commands-import-graph-dashboard-scope).
+- **PDF and Office documents** — the optional [`documents` extra](docs/INSTALL.md#pdf-and-office-documents) imports `.pdf`/`.docx`/`.xlsx`/`.pptx` as chunked memories; `memory_read_file` reads project files in pages.
 - **`chronicle graph`** — a real, embedding-similarity graph of your memories, rendered as a glowing 3D network you can orbit and zoom (core memory = gold ring, latest checkpoint = diamond; filter by project, search, or show only key memories), locally and opened in your browser. Scoped to the current project by default, same as everything else; `--all` graphs every project together, deliberately. Same terminal invocation as `import` above.
 - **`chronicle dashboard`** — a persistent, local React/Three.js memory explorer, themed as a navigable star chart: every project is its own constellation with its core memory anchoring the center (the way Sagittarius A* anchors the Milky Way), and a scope with children renders as its own sun/planet/moon body — depth in your taxonomy maps onto depth in the solar system, children always orbiting their parent. From inside your chronicle clone:
   ```bash
@@ -73,9 +74,9 @@ chronicle setup --global
 ```
 
 Run `uv tool update-shell` if `chronicle` isn't on your PATH. Setup configures
-installed Claude Code, Cursor, Codex, and Claude Desktop apps at user level;
+installed Claude Code, Cursor, Codex, GitHub Copilot, and Claude Desktop apps at user level;
 apps not found are skipped. Add `--print` to preview or `--no-hook` to skip
-Claude Code's recall hook.
+Claude Code's and Copilot's recall hooks.
 
 Git repos register automatically on first use, with a one-time
 `[Chronicle] Registered ...` notice. If the folder's name already exists as
@@ -90,6 +91,25 @@ every call for that chat.
 See [Install once](docs/INSTALL.md#install-once) for details, or
 [Alternative: per-project install](docs/INSTALL.md#alternative-per-project-install)
 for the existing plugin and manual setup paths.
+
+## GitHub Copilot CLI and app
+
+The existing Claude Code plugin works unchanged in Copilot:
+
+```bash
+copilot plugin marketplace add pacheco20222/chronicle
+copilot plugin install chronicle@chronicle
+```
+
+Plugin and repo recall hooks require a trusted folder; Copilot asks on first
+interactive use. Alternatively, `chronicle setup --global` writes
+`~/.copilot/mcp-config.json` and `~/.copilot/hooks/chronicle-recall.json`
+(`$COPILOT_HOME` overrides `~/.copilot`). For a project install, run
+`chronicle setup copilot --project NAME` from the repo; it writes the same
+`.mcp.json` and `.claude/settings.json` recall hook as Claude Code.
+Restart Copilot or run `/mcp` after setup. The app (`copilot app`) uses
+the same install. Full guide, including PDF/Office documents, a test
+checklist and troubleshooting: [docs/COPILOT.md](docs/COPILOT.md).
 
 ## Alternative: per-project Claude Code plugin
 

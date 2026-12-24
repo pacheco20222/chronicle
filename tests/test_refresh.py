@@ -136,6 +136,8 @@ def docs_folder(tmp_path, monkeypatch):
     (folder / "docs" / "design.txt").write_text("design notes", encoding="utf-8")
     (folder / "node_modules" / "dep").mkdir(parents=True)
     (folder / "node_modules" / "dep" / "README.md").write_text("third party", encoding="utf-8")
+    (folder / "graphify-out").mkdir()
+    (folder / "graphify-out" / "GRAPH_REPORT.md").write_text("generated", encoding="utf-8")
     return folder
 
 
@@ -145,7 +147,7 @@ def test_add_project_registers_the_folder_and_imports_its_documents(service, doc
 
     assert result["status"] == "running"
     assert refresh.status()["status"] == "done"
-    assert (refresh.status()["done"], refresh.status()["total"]) == (2, 2)  # node_modules skipped
+    assert (refresh.status()["done"], refresh.status()["total"]) == (2, 2)  # node_modules and graphify-out skipped
     assert server.registry.list_projects() == {"myproj": [str(docs_folder.resolve())]}
     assert {m["content"] for m in service.get_all_with_vectors("myproj")} == {
         "# Hello\n\nabout the project",

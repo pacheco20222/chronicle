@@ -1,7 +1,7 @@
 {
   "name": "chronicle",
   "version": "3.2.0",
-  "description": "Self-hosted, project-scoped memory MCP server for Claude Code and Codex. No cloud services, no paid APIs.",
+  "description": "Self-hosted, project-scoped memory MCP server for Claude Code, Codex, and GitHub Copilot. No cloud services, no paid APIs.",
   "author": {
     "name": "Jose Pacheco",
     "email": "jrp2022@gmail.com",

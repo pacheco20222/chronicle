@@ -25,12 +25,15 @@ class QdrantVectorIndex:
                     distance=models.Distance.COSINE,
                 ),
             )
-        for field in ("project", "type"):
-            self.client.create_payload_index(
-                collection_name=self.collection,
-                field_name=field,
-                field_schema=models.PayloadSchemaType.KEYWORD,
-            )
+            for field in ("project", "type"):
+                self.client.create_payload_index(
+                    collection_name=self.collection,
+                    field_name=field,
+                    field_schema=models.PayloadSchemaType.KEYWORD,
+                )
+
+    def connect(self) -> None:
+        """Already connected: the constructor talks to Qdrant."""
 
     def upsert(self, id: str, vector: Sequence[float], metadata: Mapping[str, str]) -> None:
         self.client.upsert(

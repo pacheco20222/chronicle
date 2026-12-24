@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-QDRANT_URL="${CHRONICLE_QDRANT_URL:-http://localhost:6333}"
+QDRANT_URL="${CHRONICLE_QDRANT_URL:-http://127.0.0.1:6333}"
 COLLECTION="${CHRONICLE_COLLECTION:-memories}"
 BACKUP_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/backups"
 TIMESTAMP="$(date -u +%Y%m%dT%H%M%SZ)"

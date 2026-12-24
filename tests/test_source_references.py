@@ -51,15 +51,15 @@ def test_importer_never_supersedes_a_reference_memory(tmp_path, service):
     path.write_text("first chunk\n\n" + "x" * 6000)
     reference = server.memory_add("see terms", "note", source=str(path))
 
-    assert import_cli.import_directory(service, str(folder), "chronicle-test", "note") == (1, 1, 0)
+    assert import_cli.import_directory(service, str(folder), "chronicle-test", "note") == (1, 1, 0, 0)
     old_chunks = service.repository.get_active_by_source_locator_all("chronicle-test", str(path))
     assert len(old_chunks) == 2
     assert all(row.id != reference["id"] for row in old_chunks)
     assert all(row.episode_record.source_id == row.source_id for row in old_chunks)
-    assert import_cli.import_directory(service, str(folder), "chronicle-test", "note") == (1, 0, 1)
+    assert import_cli.import_directory(service, str(folder), "chronicle-test", "note") == (1, 0, 1, 0)
 
     path.write_text("updated terms")
-    assert import_cli.import_directory(service, str(folder), "chronicle-test", "note") == (1, 1, 0)
+    assert import_cli.import_directory(service, str(folder), "chronicle-test", "note") == (1, 1, 0, 0)
 
     assert service.repository.get(reference["id"]).status == "active"
     assert all(service.repository.get(row.id).status == "superseded" for row in old_chunks)

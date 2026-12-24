@@ -1,7 +1,7 @@
 {
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
   "name": "chronicle",
-  "description": "Self-hosted, project-scoped memory MCP server for Claude Code and Codex. No cloud services, no paid APIs.",
+  "description": "Self-hosted, project-scoped memory MCP server for Claude Code, Codex, and GitHub Copilot. No cloud services, no paid APIs.",
   "owner": {
     "name": "Jose Pacheco",
     "url": "https://github.com/pacheco20222"
@@ -9,7 +9,7 @@
   "plugins": [
     {
       "name": "chronicle",
-      "description": "Adds memory_add/memory_search, checkpoint/resume, named documents, and a hierarchical scope tree to Claude Code and Codex, backed by your own local SQLite + Qdrant + fastembed.",
+      "description": "Adds memory_add/memory_search, checkpoint/resume, named documents, and a hierarchical scope tree to Claude Code, Codex, and GitHub Copilot, backed by your own local SQLite + Qdrant + fastembed.",
       "source": "./",
       "category": "productivity"
     }

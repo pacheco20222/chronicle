@@ -12,3 +12,10 @@ src/chronicle/dashboard_dist/
 # codebase-memory MCP index
 .codebase-memory/
 *.db.zst
+
+# Local AI-tool scaffolding, not tracked
+.claude/
+.github/agents/
+.github/hooks/
+.github/skills/
+CLAUDE.md

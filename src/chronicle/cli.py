@@ -24,7 +24,8 @@ Search:
 
 Memories:
   import PATH --project NAME --type TYPE
-                                    bulk-load a file or folder of .md/.txt files
+                                    bulk-load .md/.txt files or folders
+                                    (plus PDF/Office with the documents extra)
   graph [--project NAME | --all] [--cross-project]
         [--min-similarity N] [--out FILE]
                                     write and open a 3D memory graph

@@ -3,6 +3,16 @@
 ## Unreleased
 
 ### Fixed
+- Chronicle starts fast with semantic search on: it connects to Qdrant only when
+  a command needs similarity, and defaults to `127.0.0.1` instead of
+  `localhost`, which cost about 2 seconds per connection on Windows. Checkpoint
+  recall at session start no longer needs Qdrant or overruns its 10s limit.
+- Several memory calls arriving at once right after the MCP server starts no
+  longer fail with errors like `KeyError: 'config'`, also when they are the
+  first calls in a new project.
+- Semantic calls arriving at once right after a start load the model once, not
+  once per call (8 calls: 16s and 2.8GB before).
+- Imports and the vault file list skip `graphify-out` folders.
 - Re-indexing and the dashboard no longer crawl on Windows. `chronicle reindex`
   (and Update all, dashboard start) now embeds only memories missing from the
   similarity index, caps embedded text at 2000 characters and uses at most 8
@@ -24,6 +34,15 @@
   skip where the platform cannot run them.
 
 ### Added
+- Optional `documents` extra for PDF and Office imports through `chronicle import`
+  and dashboard Add project. Re-running `chronicle import <folder>` picks up
+  edits and skips unchanged files quickly, with per-file skip messages;
+  `memory_read_file` reads project files in pages.
+- GitHub Copilot CLI and app support: the existing Claude Code plugin,
+  `chronicle setup --global` (respecting `$COPILOT_HOME`), and
+  `chronicle setup copilot --project NAME`, with session-start recall.
+- `docs/COPILOT.md`: Copilot setup, PDF/Office documents, test checklist and
+  troubleshooting.
 - Opt-in Obsidian vault mirror with linked project pages, chronological logs,
   one page per memory, and a file catalog of registered project folders.
 - `chronicle vault` CLI (`set`, `add`, `remove`, `sync`, `status`), dashboard

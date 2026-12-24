@@ -18,11 +18,15 @@ This configures every installed app at user level, skipping apps not found:
   in `~/.claude/settings.json`.
 - **Cursor:** `~/.cursor/mcp.json`.
 - **Codex:** `codex mcp add`.
+- **GitHub Copilot CLI and app:** `~/.copilot/mcp-config.json` plus a
+  recall hook in `~/.copilot/hooks/chronicle-recall.json` (`$COPILOT_HOME`
+  overrides `~/.copilot`).
 - **Claude Desktop:** one global `chronicle` entry in
   `claude_desktop_config.json`, serving all projects.
 
 Use `chronicle setup --global --print` to preview without changing anything,
-or `chronicle setup --global --no-hook` to skip Claude Code's recall hook.
+or `chronicle setup --global --no-hook` to skip Claude Code's and Copilot's
+recall hooks.
 Setup warns if a project-level `.mcp.json` also defines `chronicle`;
 resolve that duplicate before relying on the global entry.
 
@@ -72,6 +76,44 @@ semantic search; deleting and rebuilding it loses nothing durable. The backup sc
 back up `~/.chronicle/chronicle.db` first (see
 [docs/ARCHITECTURE.md § Backups](ARCHITECTURE.md#backups)); a plain copy of
 that one file is also a complete backup.
+
+## PDF and Office documents
+
+Install the optional `documents` extra to read `.pdf`, `.docx`, `.xlsx` and
+`.pptx` files. For semantic users, from your clone:
+
+```bash
+uv tool install --editable ".[semantic,documents]" --force
+```
+
+Use `".[documents]"` if you do not use semantic search. List every extra you
+use, because reinstalling replaces the tool's extras.
+
+From PyPI, semantic users can use either:
+
+```bash
+pip install "chronicle-memory[semantic,documents]"
+uv tool install "chronicle-memory[semantic,documents]" --force
+```
+
+Use `"chronicle-memory[documents]"` if you do not use semantic search.
+
+`chronicle import <path>` and dashboard **Add project** import document text
+as chunked memories. Re-running `chronicle import <folder>` picks up edits;
+unchanged files are skipped quickly without converting them again: Chronicle
+checks the file's bytes hash and converter version.
+Without the extra, documents are skipped with one installation hint. The CLI
+prints `Scanned N files: X ingested, Y unchanged, Z skipped.` and reports each
+failed file as `Skipped <path>: <message>` on stderr; dashboard jobs log these
+messages to the server's stderr.
+
+The MCP tool `memory_read_file(path, scope_path=None, offset=0, max_chars=20000)`
+returns a project's file text in pages. Only files inside that project's
+registered folders are allowed; nested projects' files and hidden or skipped
+directories are refused.
+
+Documents are limited to 50 MB each. Scanned (image-only) PDFs have no text:
+there is no OCR. Conversion has no timeout and uses no LLM.
 
 ## Alternative: per-project install
 
@@ -289,7 +331,9 @@ isn't valid JSON. Re-running it is harmless. Add `--print` to see what it
 would write without changing anything. Run it once per project (each gets
 its own entry), then do step 4 below: fully quit and reopen Desktop.
 The same command exists for the other agents, run from the repo folder:
-`chronicle setup claude-code|cursor|codex --project NAME`. For `claude-code` it also sets the session-start recall hook in `.claude/settings.json` (skip with `--no-hook`; not needed if you use the plugin).
+`chronicle setup claude-code|cursor|codex|copilot --project NAME`. For
+`claude-code` and `copilot` it also sets the session-start recall hook in
+`.claude/settings.json` (skip with `--no-hook`; not needed if you use the plugin).
 
 The manual steps below do the same thing by hand.
 
@@ -480,6 +524,49 @@ projects to resolve differently *at the exact same time*, that still
 works automatically too, since resolution happens per-invocation from
 each session's own working directory — there's no shared state between
 them beyond the registry file both read from.
+
+#### GitHub Copilot CLI and app
+
+The existing Claude Code plugin works unchanged in GitHub Copilot. Install it
+from a terminal:
+
+```bash
+copilot plugin marketplace add pacheco20222/chronicle
+copilot plugin install chronicle@chronicle
+```
+
+Plugin and repo recall hooks run only after you trust the folder. Copilot
+asks on first interactive use.
+
+For a global install from your Chronicle clone, use:
+
+```bash
+chronicle setup --global
+```
+
+Setup detects Copilot when `copilot` is on PATH or its home directory exists.
+It writes `~/.copilot/mcp-config.json` and the session-start recall hook in
+`~/.copilot/hooks/chronicle-recall.json`. If `$COPILOT_HOME` is set, both
+files go under that directory instead. Recall detects Copilot hooks through
+`COPILOT_HOOK_DIR` and uses `cwd` from hook stdin to resolve the session's
+project folder.
+
+For a project install, run this from the repo folder:
+
+```bash
+chronicle setup copilot --project NAME
+```
+
+This writes the same `.mcp.json` and `.claude/settings.json` recall hook as
+`chronicle setup claude-code --project NAME`; Copilot reads both files.
+Using a repo's per-project `.claude/settings.json` recall hook together with
+the global Copilot hook runs recall twice under Copilot; use one or the other.
+
+After setup, restart Copilot or run `/mcp`. The GitHub Copilot app uses the
+same install; launch it with `copilot app`.
+
+Step-by-step guide with a test checklist and troubleshooting:
+[COPILOT.md](COPILOT.md).
 
 #### 7. Running `chronicle`'s other commands (import, graph, dashboard, scope)
 
