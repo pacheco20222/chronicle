@@ -50,6 +50,19 @@ def test_add_memory_writes_page_project_and_log_when_mirrored(tmp_path, service,
     assert not (project_dir(vault, 'p') / 'files.md').exists()
 
 
+def test_overview_saved_without_a_name_fills_the_project_page_and_index(tmp_path, service, mirror):
+    vault = configure(tmp_path, 'p')
+    service.add_memory([1.0, 0.0], '# About P\n\nWhat P does.', 'p', 'overview')
+    assert 'What P does.' in (project_dir(vault, 'p') / 'p.md').read_text()
+    mirror.sync_project('p')
+    assert 'What P does.' in (project_dir(vault, 'p') / 'p.md').read_text()
+    assert (vault / 'Chronicle/index.md').read_text(encoding='utf-8').splitlines()[-1].endswith('— About P')
+
+    service.set_document([1.0, 0.0], 'Named overview', 'p', 'p', 'overview')
+    assert 'Named overview' in (project_dir(vault, 'p') / 'p.md').read_text()
+    assert 'What P does.' not in (project_dir(vault, 'p') / 'p.md').read_text()
+
+
 def test_edit_keeps_stem_and_refreshes_neighbor_aliases(tmp_path, service, mirror):
     vault = configure(tmp_path, 'p')
     first, second = add(service), add(service, 'Neighbor')

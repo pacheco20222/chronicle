@@ -20,17 +20,22 @@ _STOPWORDS = frozenset(
 )
 
 
+def query_words(query_text: str) -> list[str]:
+    """The distinct words of a query that keyword search looks for."""
+    tokens = re.findall(r"\w+", query_text.lower())
+    kept = [t for t in tokens if t not in _STOPWORDS] or tokens
+    return list(dict.fromkeys(kept))
+
+
 def _fts_query(query_text: str) -> str | None:
     """Turn free text into a safe FTS5 query: every word is quoted (so user
     text can never be read as an FTS5 operator) and prefix-matched, and words
     are OR-ed so a natural-language question still finds a memory that holds
     only some of them; bm25 ranks the ones that match more of them first."""
-    tokens = re.findall(r"\w+", query_text.lower())
-    kept = [t for t in tokens if t not in _STOPWORDS] or tokens
-    unique = list(dict.fromkeys(kept))
-    if not unique:
+    words = query_words(query_text)
+    if not words:
         return None
-    return " OR ".join(f'"{token}"*' for token in unique)
+    return " OR ".join(f'"{word}"*' for word in words)
 
 
 def _require_project(project: str) -> str:
@@ -109,7 +114,11 @@ class MemoryRepository:
             session.commit()
             return row
 
-    def create_episode(self, *, project: str, locator: str, title: str) -> Episode:
+    def replace_source_chunks(
+        self, *, project: str, locator: str, title: str, type_: str,
+        chunks: list[tuple[str, str]], replaced_ids: list[str],
+    ) -> None:
+        """Save every (id, content) chunk of a file as one new episode and hide the old ones, all or nothing."""
         project = _require_project(project)
         with self.session_factory() as session:
             source_row = session.scalar(
@@ -128,8 +137,29 @@ class MemoryRepository:
                 title=title,
             )
             session.add(episode)
+            session.flush()
+            for index, (memory_id, content) in enumerate(chunks):
+                created_at = utc_now()
+                session.add(Memory(
+                    id=memory_id,
+                    project=project,
+                    type=type_,
+                    content=content,
+                    status="active",
+                    created_at=created_at,
+                    valid_at=created_at,
+                    source_id=source_row.id,
+                    episode_id=episode.id,
+                    chunk_index=index if len(chunks) > 1 else None,
+                    relations=[],
+                ))
+            replaced_at = utc_now()
+            session.execute(
+                update(Memory)
+                .where(Memory.id.in_(replaced_ids))
+                .values(status="superseded", invalid_at=replaced_at, updated_at=replaced_at)
+            )
             session.commit()
-            return episode
 
     def upsert_document(
         self,
@@ -168,6 +198,13 @@ class MemoryRepository:
     def get(self, memory_id: str) -> Memory | None:
         with self.session_factory() as session:
             return session.scalar(select(Memory).where(Memory.id == memory_id))
+
+    def find_by_id_prefix(self, id_prefix: str, project: str | None, limit: int) -> list[Memory]:
+        statement = select(Memory).where(Memory.id.startswith(id_prefix, autoescape=True))
+        if project is not None:
+            statement = statement.where(Memory.project == project)
+        with self.session_factory() as session:
+            return list(session.scalars(statement.order_by(Memory.id).limit(limit)).all())
 
     def set_confidence(self, memory_id: str, confidence: float) -> None:
         with self.session_factory() as session:

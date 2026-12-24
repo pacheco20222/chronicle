@@ -20,10 +20,22 @@ from chronicle import dashboard_cli, server, services
 server.memory_add("Deploy runs on every merge to main", "note")
 found = [r["content"] for r in server.memory_search("how does deploy work")]
 assert found == ["Deploy runs on every merge to main"], found
+assert (services.compose_file().parent / "agent_skill" / "SKILL.md").is_file(), "chronicle-cli skill missing from the wheel"
 assert services.compose_file().is_file(), "docker-compose.yml missing from the wheel"
 assert not {"fastembed", "qdrant_client"} & set(sys.modules), "base install loaded semantic deps"
 assert "markitdown" not in sys.modules, "base install loaded document deps"
 print("dashboard_dist:", (dashboard_cli._dashboard_dist() / "index.html").is_file())
+"""
+
+
+CLI_ROUND_TRIP = """
+import json, subprocess, sys
+cli = sys.argv[1]
+def run(*args, text=""):
+    return subprocess.run([cli, *args], input=text.encode("utf-8"), capture_output=True, check=True).stdout.decode("utf-8")
+saved = json.loads(run("add", "note", "--json", text="Release caf\u00e9 \u2192 Friday"))
+assert "Release caf\u00e9 \u2192 Friday" in run("get", saved["id"][:8])
+assert saved["id"][:8] in run("search", "release")
 """
 
 
@@ -55,6 +67,8 @@ def main() -> None:
         env.pop("CHRONICLE_SEMANTIC", None)
         out = run([str(python), "-c", CHECK], env=env, cwd=tmp)
         print(out, end="")
+        cli = bindir / ("chronicle-cli.exe" if os.name == "nt" else "chronicle-cli")
+        run([str(python), "-c", CLI_ROUND_TRIP, str(cli)], env=env, cwd=tmp)
         if args.expect_dashboard and "dashboard_dist: True" not in out:
             sys.exit("smoke_wheel: the wheel does not contain the built dashboard")
         version = run([str(bindir / ("chronicle.exe" if os.name == "nt" else "chronicle")), "--version"], env=env, cwd=tmp)

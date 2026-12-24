@@ -110,17 +110,12 @@ def _import_file(service, file_path: str, project: str, type_: str) -> bool:
         return False
     if content is None:
         content = documents.read_document_text(path)
-    service.vector_index.connect()  # fail before hiding the old chunks
-    for old in active_chunks:
-        service.set_status(old.id, "superseded")
-    episode = service.repository.create_episode(project=project, locator=file_path, title=episode_title)
+    service.vector_index.connect()  # fail before the slow embedding
     pieces = _chunk_text(content, max_chars=_DOCS_CHUNK_MAX_CHARS)
-    for index, piece in enumerate(pieces):
-        vector = embeddings.embed_or_empty(piece)
-        service.add_memory(
-            vector, piece, project, type_, source=file_path, episode_id=episode.id,
-            chunk_index=index if len(pieces) > 1 else None,
-        )
+    service.import_source(
+        [(embeddings.embed_or_empty(piece), piece) for piece in pieces],
+        project, type_, locator=file_path, title=episode_title, replaced_ids=[old.id for old in active_chunks],
+    )
     return True
 
 

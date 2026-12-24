@@ -103,9 +103,8 @@ class VaultMirror:
                 text += ''.join(line + '\n' for line in previous.splitlines()
                                 if line.startswith('similar: ') and line not in text.splitlines())
             self._write(vault, path, text, result)
-        overview = next((memory['content'] for memory in memories if memory.get('slug') == project), None)
         self._write(vault, folder / f'{project_folder_name(project)}.md',
-                    render_project(project, overview, memories, vault, links), result)
+                    render_project(project, self._overview(project), memories, vault, links), result)
         self._write(vault, folder / 'log.md', render_log(project, memories, links), result)
 
     def on_memories_changed(self, ids: list[str]) -> None:
@@ -175,11 +174,16 @@ class VaultMirror:
             record_status(skipped=result.skipped, error=error)
         return result
 
+    def _overview(self, project: str) -> str | None:
+        """The project's overview, also when it was saved as a plain memory with no name."""
+        overview = self.service.get_document(project, project) or self.service.get_latest(project, 'overview')
+        return overview['content'] if overview else None
+
     def _index(self, vault: Path, result: SyncResult) -> None:
         projects = []
         for project in settings.vault_projects():
-            overview = self.service.get_document(project, project)
-            summary = overview['content'].splitlines()[0] if overview and overview['content'] else ''
+            overview = self._overview(project)
+            summary = overview.splitlines()[0].lstrip('# ') if overview else ''
             projects.append((project, summary))
         self._write(vault, chronicle_root(vault) / 'index.md', render_index(projects), result)
 

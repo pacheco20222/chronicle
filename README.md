@@ -11,6 +11,7 @@ another repo's memory by accident.
 ## What it does
 
 - **`memory_add` / `memory_search`** — write and recall memories, hard-scoped to the current project.
+- **`chronicle-cli`** — the same memories for AI agents that have a shell, with short output to save tokens: `chronicle-cli search "deploy"`, then `chronicle-cli get ID`. See [docs/USAGE.md](docs/USAGE.md#chronicle-cli-reference).
 - **Checkpoint/resume** — say "checkpoint this" before a long session ends; it's recalled automatically the next time you start one.
 - **Named documents** — a project overview or running dev log that updates in place instead of piling up, also auto-loaded every session.
 - **Hierarchical scopes** — group related projects under a shared parent (e.g. `personal_projects/heliofi/heliofi_backend`) with `memory_list_scopes`/`memory_scope_reparent`, or `chronicle scope create/list/move` from a terminal — see [docs/INSTALL.md § Organizing projects](docs/INSTALL.md#organizing-projects-into-cores-and-sub-cores) for the exact commands to build one and connect existing projects to it. Reorganizing is always something you ask for, never automatic — a project's own memories stay keyed to it regardless of where it's filed in the tree.
@@ -28,6 +29,72 @@ another repo's memory by accident.
   ```
   or, with `chronicle` on your PATH (below), just `chronicle start` from anywhere — it also starts Qdrant if it isn't running. It binds only to `127.0.0.1:8765` by default; set `CHRONICLE_DASHBOARD_PORT` or pass `--port` to change the port. It always serves every registered project at once, not just the one you're standing in — see [docs/INSTALL.md §7](docs/INSTALL.md#7-running-chronicles-other-commands-import-graph-dashboard-scope) for more.
 - **The `chronicle` command** — `uv tool install --editable .` from your clone puts `chronicle` on your PATH (bash, zsh, PowerShell, cmd). Then `chronicle --help` (or plain `chronicle` in a terminal) lists every command, `chronicle start` / `chronicle stop` replace the long `uv run --directory …` lines, and `chronicle update` pulls the latest version. MCP configs are unaffected — see [docs/INSTALL.md §7](docs/INSTALL.md#recommended-put-chronicle-on-your-path).
+
+## How to use it
+
+After the [quick start](#quick-start-install-once), talk to your agent:
+
+| You say | What happens |
+|---|---|
+| "Checkpoint this" | Saves where things stand and the next step |
+| "Where did we leave off?" | Reads the latest checkpoint |
+| "Remember that we deploy from tags only" | Saves a decision for this project |
+| "What did we decide about payments?" | Searches this project's memories |
+
+Nothing is saved unless you ask or agree. Agents reach Chronicle in one of two ways,
+both on the same memories:
+
+- **MCP** (`chronicle setup --global`): works with every supported app, including
+  Claude Desktop.
+- **`chronicle-cli`** (`chronicle setup claude-code --cli`): for agents that can run
+  shell commands. It uses far fewer tokens, because search returns previews and the
+  agent opens only what it needs.
+
+### `chronicle-cli`: memories from the terminal
+
+It installs together with `chronicle`; there is nothing extra to download. Already
+have an older install? Run `uv tool install --editable . --force` in your clone
+(`".[semantic]"` instead of `.` if you use semantic search).
+
+**1. Teach your agent.** This is needed once:
+
+```bash
+chronicle setup claude-code --cli    # installs a skill and the session-start recall hook
+chronicle setup codex --cli          # Codex, Cursor, Copilot: prints text to paste into the agent's rules file
+```
+
+**2. Use it from a project folder**, yourself or through the agent:
+
+| Command | What it does |
+|---|---|
+| `chronicle-cli` | This folder's project, its latest checkpoint, and the commands |
+| `chronicle-cli latest checkpoint` | The newest checkpoint, in full |
+| `chronicle-cli search "deploy"` | ID, title and preview of each match |
+| `chronicle-cli get 09ab5978` | The full text of one result |
+| `chronicle-cli add decision --file note.md` | Save a memory from a file (or a pipe) |
+| `chronicle-cli add decision --file note.md --replaces 09ab5978` | Save a new version and hide the old one |
+| `chronicle-cli edit ID --file note.md` / `status ID resolved` | Fix a typo / mark it done |
+| `chronicle-cli doc get NAME` / `doc set NAME --type overview --file note.md` | Read / create or replace a named document |
+| `chronicle-cli files invoice` / `read docs/SPEC.md` | Find / read a project file |
+| `chronicle-cli scopes` | Every project |
+
+Add `--json` for scripts, `--project NAME` for another project, and `--help` after any
+command for its options. In one real project a 5-result search cost an agent about
+1,300 characters here and 20,000 to 54,000 through MCP
+([how it was measured](docs/USAGE.md#mcp-or-chronicle-cli)).
+
+`chronicle` and `chronicle-cli` are two commands: `chronicle` runs and sets up the app
+(dashboard, imports, vault, updates), `chronicle-cli` reads and writes memories.
+
+### Documentation
+
+| Read this | For |
+|---|---|
+| [docs/USAGE.md](docs/USAGE.md) | Daily use, memory types, MCP or CLI, every `chronicle-cli` command, common problems |
+| [docs/USAGE.md § Guide for AI agents](docs/USAGE.md#guide-for-ai-agents) | **AI agents: start here** |
+| [docs/INSTALL.md](docs/INSTALL.md) | Every setup option, app by app |
+| [docs/COPILOT.md](docs/COPILOT.md) | GitHub Copilot CLI and app |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | How it is built, MCP tool signatures, backups |
 
 ## Obsidian vault
 
@@ -331,7 +398,8 @@ Git Bash (including the older mintty window).
 | `chronicle start` | Start Qdrant (if needed) and the dashboard; add `--port N` or `--background` |
 | `chronicle stop` | Stop a `--background` dashboard |
 | `chronicle register NAME` | Register the current folder as a project (`--force` to re-register under a new name) |
-| `chronicle setup AGENT --project NAME` | Write the MCP config for `claude-desktop`, `claude-code`, `cursor` or `codex` (`--print` to preview) |
+| `chronicle setup AGENT --project NAME` | Write the MCP config for `claude-desktop`, `claude-code`, `cursor`, `codex` or `copilot` (`--print` to preview) |
+| `chronicle setup AGENT --cli` | Teach the agent `chronicle-cli` instead of adding the MCP server |
 | `chronicle update` | Switch the clone to `main`, pull the latest, sync dependencies, rebuild the dashboard, and (with semantic search on) refresh every project's similarity index |
 | `chronicle <command> --help` | Every option for one command |
 

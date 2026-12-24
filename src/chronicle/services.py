@@ -135,3 +135,20 @@ def ensure_qdrant() -> None:
         f"Warning: Qdrant was started but isn't answering at {config.QDRANT_URL} yet.",
         file=sys.stderr,
     )
+
+
+def is_connection_failure(error: BaseException) -> bool:
+    import httpx
+
+    try:
+        from qdrant_client.http.exceptions import ResponseHandlingException
+    except ImportError:  # lexical-only install: no Qdrant client, no Qdrant errors
+        ResponseHandlingException = ConnectionError
+
+    seen = set()
+    while error is not None and id(error) not in seen:
+        seen.add(id(error))
+        if isinstance(error, (ConnectionError, httpx.TransportError, ResponseHandlingException)):
+            return True
+        error = error.__cause__ or error.__context__
+    return False

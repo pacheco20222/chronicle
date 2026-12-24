@@ -47,6 +47,37 @@ call for that chat. One entry serves all projects; Desktop has no working
 directory to infer one from. To pin a single project instead, use
 `chronicle setup claude-desktop --project NAME`.
 
+## Agents with a shell: `chronicle-cli`
+
+`chronicle-cli` gives an AI agent the same memories as MCP with much shorter
+output. Search prints an ID, title and preview; the agent opens only what it
+needs:
+
+```
+chronicle-cli                       this folder's project, latest checkpoint, commands
+chronicle-cli search "deploy"       short results
+chronicle-cli get 5ff7a4e8          full text (the first 8 characters are enough)
+chronicle-cli latest checkpoint
+chronicle-cli add decision --file note.md
+```
+
+If you installed Chronicle before this command existed, reinstall it once:
+`uv tool install --editable . --force` in your clone (add `".[semantic]"` or
+other extras you use). Then:
+
+- **Claude Code:** `chronicle setup claude-code --cli` installs a user-level skill
+  and the recall hook. If Chronicle MCP is also configured, it prints the command
+  that removes it. It never removes it for you.
+- **Cursor, Codex, Copilot:** `chronicle setup codex --cli` (or `cursor`, `copilot`)
+  prints instructions to paste into the file that agent reads.
+- **Claude Desktop** has no shell, so keep using MCP there.
+
+Search is by keyword. `--semantic` also matches by meaning when semantic search
+is on, and takes a few seconds longer because each run loads the model. Every
+command stays in the current folder's project unless you pass `--project NAME`,
+or `--all-projects` for `search` and `get`. Every command, with examples:
+[USAGE.md](USAGE.md#chronicle-cli-reference).
+
 ## Prerequisites
 
 1. **uv** installed ([docs.astral.sh/uv](https://docs.astral.sh/uv/)).
@@ -227,7 +258,7 @@ Nothing else needs to run. If you want semantic search, `chronicle semantic enab
 (see Prerequisites) starts the one Qdrant container for you; you can verify it with:
 
 ```bash
-curl -s http://localhost:6333/collections
+curl -s http://127.0.0.1:6333/collections
 ```
 
 #### 2. Get your install path

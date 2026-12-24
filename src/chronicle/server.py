@@ -5,7 +5,7 @@ from fastmcp.exceptions import ToolError
 from fastmcp.server.middleware import Middleware
 from mcp.types import TextContent
 
-from chronicle import config, dashboard, embeddings, graph_cli, refresh, registry, services
+from chronicle import application, config, dashboard, embeddings, graph_cli, refresh, registry, services
 from chronicle.core.runtime import get_runtime
 from chronicle.project_resolution import take_registration_notice
 from chronicle.vault import tools as vault_tools
@@ -100,23 +100,6 @@ mcp = FastMCP(
 )
 
 
-def _is_connection_failure(error: BaseException) -> bool:
-    import httpx
-
-    try:
-        from qdrant_client.http.exceptions import ResponseHandlingException
-    except ImportError:  # lexical-only install: no Qdrant client, no Qdrant errors
-        ResponseHandlingException = ConnectionError
-
-    seen = set()
-    while error is not None and id(error) not in seen:
-        seen.add(id(error))
-        if isinstance(error, (ConnectionError, httpx.TransportError, ResponseHandlingException)):
-            return True
-        error = error.__cause__ or error.__context__
-    return False
-
-
 class QdrantUnavailableMiddleware(Middleware):
     """Replace a raw connection error (e.g. WinError 10061) from a down Qdrant
     with what to actually do about it: usually, open Docker."""
@@ -127,7 +110,7 @@ class QdrantUnavailableMiddleware(Middleware):
         except Exception as error:
             # Only when Qdrant really is down: a model download failing is
             # also a connection error, and must keep its own message.
-            if _is_connection_failure(error) and not services.qdrant_is_reachable():
+            if services.is_connection_failure(error) and not services.qdrant_is_reachable():
                 raise ToolError(services.qdrant_down_message()) from error
             raise
 
@@ -170,41 +153,21 @@ def memory_add(
     scope_path: str | None = None,
     source: str | None = None,
 ) -> dict:
-    project = scope_path if scope_path is not None else config.get_project()
-    config.validate_type(type)
-    source = source if source and source.strip() else None
-    if source is not None and not source.startswith(("http://", "https://")):
-        source = str(Path(source).expanduser().resolve())
-    vector = embeddings.embed_or_empty(content)
-    memory_id = _get_service().add_memory(
-        vector,
+    return application.add_memory(
+        _get_service(),
         content,
-        project,
         type,
         supersedes=supersedes,
         confidence=confidence,
         extraction_method=extraction_method,
+        scope_path=scope_path,
         source=source,
-        source_kind="reference",
     )
-    return {
-        "id": memory_id,
-        "project": project,
-        "type": type,
-        "content": content,
-        "supersedes": supersedes,
-        "confidence": confidence,
-        "extraction_method": extraction_method,
-        "source": source,
-        "source_kind": "reference" if source is not None else None,
-    }
 
 
 @mcp.tool
 def memory_set_status(memory_id: str, status: str) -> dict:
-    config.validate_status(status)
-    _get_service().set_status(memory_id, status)
-    return {"id": memory_id, "status": status}
+    return application.set_status(_get_service(), memory_id, status)
 
 
 @mcp.tool
@@ -215,9 +178,7 @@ def memory_confirm(memory_id: str, confidence: float = 1.0) -> dict:
 
 @mcp.tool
 def memory_edit(memory_id: str, content: str) -> dict:
-    vector = embeddings.embed_or_empty(content)
-    _get_service().edit_memory(memory_id, content, vector)
-    return {"id": memory_id, "content": content}
+    return application.edit_memory(_get_service(), memory_id, content)
 
 
 @mcp.tool
@@ -243,7 +204,7 @@ def memory_link(source_id: str, relation_type: str, target_id: str) -> dict:
 def memory_merge(
     content: str, type: str, source_ids: list[str], scope_path: str | None = None
 ) -> dict:
-    project = scope_path if scope_path is not None else config.get_project()
+    project = application.current_project(scope_path)
     config.validate_type(type)
     vector = embeddings.embed_or_empty(content)
     memory_id = _get_service().merge_memories(vector, content, project, type, source_ids)
@@ -277,19 +238,14 @@ def memory_search(
     include_linked: bool = False,
     scope_path: str | None = None,
 ) -> list[dict]:
-    project = scope_path if scope_path is not None else config.get_project()
-    if type == "checkpoint":
-        # Checkpoints are a timeline, not a topic: newest first, query ignored.
-        return _get_service().get_recent(project, "checkpoint", k=k)
-    vector = embeddings.embed_or_empty(query)
-    return _get_service().search(
-        vector,
-        project,
-        query_text=query,
+    return application.search(
+        _get_service(),
+        query,
         type_=type,
         k=k,
         max_tokens=max_tokens,
         include_linked=include_linked,
+        scope_path=scope_path,
     )
 
 
@@ -301,10 +257,9 @@ def memory_search_global(
     max_tokens: int | None = None,
     include_linked: bool = False,
 ) -> list[dict]:
-    vector = embeddings.embed_or_empty(query)
-    return _get_service().search_global(
-        vector,
-        query_text=query,
+    return application.search_all_projects(
+        _get_service(),
+        query,
         type_=type,
         k=k,
         max_tokens=max_tokens,
@@ -321,56 +276,25 @@ def memory_set_document(
     extraction_method: str | None = None,
     scope_path: str | None = None,
 ) -> dict:
-    if scope_path:
-        _get_service().vector_index.connect()  # fail before creating the scope
-        project = _get_service().repository.get_or_create_scope(scope_path).path
-    else:
-        project = config.get_project()
-    config.validate_type(type)
-    vector = embeddings.embed_or_empty(content)
-    doc_id = _get_service().set_document(
-        vector,
-        content,
-        project,
+    return application.set_document(
+        _get_service(),
         slug,
+        content,
         type,
         confidence=confidence,
         extraction_method=extraction_method,
+        scope_path=scope_path,
     )
-    return {
-        "id": doc_id,
-        "project": project,
-        "slug": slug,
-        "type": type,
-        "content": content,
-        "confidence": confidence,
-        "extraction_method": extraction_method,
-    }
 
 
 @mcp.tool
 def memory_get_document(slug: str, scope_path: str | None = None) -> dict | None:
-    if scope_path:
-        scope = _get_service().repository.get_scope_by_path(scope_path)
-        if scope is None:
-            return None
-        doc = _get_service().get_document(scope.path, slug)
-        if doc is None and slug == scope_path:
-            # A registered project keeps its core keyed by its bare name
-            # regardless of where it's been reparented in the scope tree
-            # (config.get_project() always resolves to the bare name) —
-            # fall back to that convention when the full-path lookup misses.
-            doc = _get_service().get_document(scope.name, scope.name)
-        return doc
-    project = config.get_project()
-    return _get_service().get_document(project, slug)
+    return application.get_document(_get_service(), slug, scope_path)
 
 
 @mcp.tool
 def memory_get_latest(type: str, scope_path: str | None = None) -> dict | None:
-    project = scope_path if scope_path is not None else config.get_project()
-    config.validate_type(type)
-    return _get_service().get_latest(project, type)
+    return application.get_latest(_get_service(), type, scope_path)
 
 
 @mcp.tool

@@ -47,6 +47,7 @@ documents = [
 
 [project.scripts]
 chronicle = "chronicle.cli:main"
+chronicle-cli = "chronicle.agent_cli:main"
 chronicle-recall = "chronicle.recall:main"
 
 [tool.uv.build-backend]

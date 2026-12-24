@@ -7,6 +7,17 @@
   a command needs similarity, and defaults to `127.0.0.1` instead of
   `localhost`, which cost about 2 seconds per connection on Windows. Checkpoint
   recall at session start no longer needs Qdrant or overruns its 10s limit.
+  If Qdrant is down, the error now appears on the first save or semantic search
+  instead of at startup. Collections that already exist no longer get missing
+  payload indexes added at startup.
+- A folder import cut off halfway (for example, Qdrant stops) no longer loses the
+  rest of a file. Each file is saved whole or not at all, so running the import
+  again finishes it. Before, the next import could report the file as unchanged.
+  PDF/Office files and the dashboard's Add project get the same fix; importing a
+  single `.md`/`.txt` file by its own path still saves piece by piece.
+- Adding a project while Qdrant is down no longer registers the folder.
+- The Obsidian project page and index show a project's overview even when it was
+  saved without a document name.
 - Several memory calls arriving at once right after the MCP server starts no
   longer fail with errors like `KeyError: 'config'`, also when they are the
   first calls in a new project.
@@ -34,6 +45,11 @@
   skip where the platform cannot run them.
 
 ### Added
+- `chronicle-cli`: memories for AI agents that have a shell, with short output.
+  Search prints an ID, title and preview per result, and `chronicle-cli get ID`
+  prints the full text. `chronicle setup claude-code --cli` installs a skill that
+  teaches it instead of adding the MCP server. MCP tools are unchanged. See
+  docs/INSTALL.md.
 - Optional `documents` extra for PDF and Office imports through `chronicle import`
   and dashboard Add project. Re-running `chronicle import <folder>` picks up
   edits and skips unchanged files quickly, with per-file skip messages;
